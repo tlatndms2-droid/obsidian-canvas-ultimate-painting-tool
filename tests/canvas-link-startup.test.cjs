@@ -1,3 +1,12 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../src/main'),'utf8');const start=source.indexOf('    const raw=await',source.indexOf('  async initialize()'));const end=source.indexOf('    let id=meta',start);const read=vm.runInNewContext('(async function(){'+source.slice(start,end)+'return meta;})',{validId:id=>id==='existing-id'});
-test('startup Canvas missing in-memory metadata uses persisted drawing and rejects invalid link',async()=>{const disk={nodes:[],edges:[],canvasDrawing:{version:1,id:'existing-id'}};const file={};const s={file,view:{file},canvas:{data:{}},plugin:{app:{vault:{read:async()=>JSON.stringify(disk)}}}};assert.equal((await read.call(s)).id,'existing-id');disk.canvasDrawing.id='broken';await assert.rejects(()=>read.call(s),/지원하지 않는 Canvas/);});
+const source=fs.readFileSync(require.resolve('../src/main'),'utf8').replaceAll('\r\n','\n');
+const start=source.indexOf('    const raw=await this.loadedContents()'),end=source.indexOf('    let record=await',start);
+const pick=vm.runInNewContext('(async function(){'+source.slice(start,end)+'return id;})',{validId:id=>/^id-/.test(id),randomUUID:()=>'id-new'});
+const open=(disk,row)=>pick.call({file:{path:'A.canvas'},loadedContents:async()=>JSON.stringify(disk),plugin:{spaces:{linked:()=>row||null,drawingFor:(p,hint)=>row||hint||null}}});
+const file=id=>({nodes:[],edges:[],...(id&&{canvasDrawing:{version:1,id}})});
+test('startup uses the registered drawing first, then the ID in the file, then a new one',async()=>{
+ assert.equal(await open(file('id-other'),'id-own'),'id-own');
+ assert.equal(await open(file('id-file')),'id-file');
+ assert.equal(await open(file()),'id-new');
+});
+test('an unsupported link in the Canvas file is still protected',async()=>{await assert.rejects(()=>open(file('broken')),/지원하지 않는 Canvas/);});

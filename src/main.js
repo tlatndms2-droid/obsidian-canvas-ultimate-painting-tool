@@ -48,6 +48,9 @@ module.exports = class CanvasDrawingPlugin extends Plugin {
       }
       this.flush();
     }));
+    this.registerEvent(this.app.vault.on('delete', file => {
+      this.spaces.forget(file.path).catch(error=>new Notice(`그림 연결을 정리하지 못했습니다: ${error.message}`));
+    }));
     this.registerInterval(window.setInterval(() => this.sync(), 500));
     if(!this.settings.brushPieKeysVersion){this.settings.shortcuts.brush='B';this.settings.shortcuts.eraser='E';this.settings.brushPieKeysVersion=1;await this.saveData(this.settings);}
     this.addCommand({id:'toggle-brush-pie',name:'브러시 파이 메뉴 열기 / 닫기',checkCallback:checking=>{const s=this.sessions.get(this.app.workspace.activeLeaf);if(!s?.ready||!s.drawing)return false;if(!checking)s.toggleBrushPie();return true;}});
@@ -65,10 +68,17 @@ module.exports = class CanvasDrawingPlugin extends Plugin {
     }});
     await require('../markdown/integrated').start(this);
     await require('./clear-drawing-command').migrateClearShortcut(this);
-    this.app.workspace.onLayoutReady(() => this.sync());
+    this.app.workspace.onLayoutReady(() => this.startSpaces());
+  }
+  async startSpaces() {
+    try { await this.spaces.start(); }
+    catch (error) { new Notice(`그림 연결을 준비하지 못해 그리기를 멈췄습니다: ${error.message}`,0); return; }
+    if (this.spaces.recovered) new Notice('손상된 그림 연결 기록을 복구했습니다.');
+    this.spacesReady=true; this.sync();
   }
   settleInactive(){for(const s of this.sessions.values())if(!s.isActive())s.settle();}
   sync() {
+    if (!this.spacesReady) return;
     this.spaces?.ensureBridge();this.keyboard?.update();for(const s of this.sessions.values())if(s.rootDrawingRecord)this.spaces.sync(s);
     const leaves = new Set(this.app.workspace.getLeavesOfType('canvas'));
     for (const [leaf, s] of this.sessions) {
@@ -118,9 +128,21 @@ class CanvasSession {
     this.tool='brush';this.engine=new DrawingEngine(()=>this.doc.createElement('canvas'));
     this.buildUI();
   }
+  // After a tab switch Obsidian names the new file while still holding the old contents.
+  // Saving then would write the old Canvas into the new file, so wait for this file's own.
+  async loadedContents() {
+    for (let delay=50;!this.disposed;delay=Math.min(delay*2,2000)) {
+      if (this.view.file===this.file) {
+        const raw=await this.plugin.app.vault.read(this.file);
+        if (!this.disposed && this.view.file===this.file && this.view.data===raw) return raw;
+      }
+      await new Promise(resolve=>this.win.setTimeout(resolve,delay));
+    }
+    return null;
+  }
   async initialize() {
-    const raw=await this.plugin.app.vault.read(this.file);
-    if (this.disposed) return;
+    const raw=await this.loadedContents();
+    if (raw===null) return;
     // Obsidian may show an empty surface after failing to parse a Canvas file.
     // Do not turn that fallback surface into a destructive "new" document.
     let disk=null;
@@ -131,16 +153,14 @@ class CanvasSession {
         throw Error('Canvas 파일을 읽을 수 없습니다. 원본을 보호합니다.');
       }
     }
-    // A tab reuses one canvas object and can still hold the previous file's data here,
-    // so an unsaved link is trusted only when it is the one registered for this file.
-    const unsaved=this.canvas.data?.canvasDrawing;
-    const meta=disk?.canvasDrawing||(unsaved&&unsaved.id===this.plugin.spaces.data.canvases[this.file.path]?.root?unsaved:null);
+    const meta=disk?.canvasDrawing, spaces=this.plugin.spaces;
     if (meta && (meta.version!==1 || !validId(meta.id))) throw Error('지원하지 않는 Canvas 그림 연결입니다. 원본을 보호합니다.');
-    let id=meta?.id || randomUUID();
-    let record=await require('./storage-load').loadAsync(this.plugin.store,id,this.file.path,!!meta);
+    const known=spaces.drawingFor(this.file.path,meta?.id);
+    let id=known || randomUUID();
+    let record=await require('./storage-load').loadAsync(this.plugin.store,id,this.file.path,!!known);
     if(this.disposed){await this.plugin.releaseRecord(record);return;}
     // Duplicating a Canvas must not make the two files share one drawing document.
-    if (record.data.sourcePath !== this.file.path && this.plugin.app.vault.getAbstractFileByPath(record.data.sourcePath)) {
+    if (known && spaces.usedElsewhere(id,this.file.path,record.data.sourcePath)) {
       const original=record; id=randomUUID(); record=this.plugin.store.load(id,this.file.path);
       Object.assign(record.data,JSON.parse(JSON.stringify(original.data)),{id,sourcePath:this.file.path,revision:0});
     }
@@ -148,13 +168,15 @@ class CanvasSession {
     if(!record.data.layers){upgradeLayers(record.data);this.plugin.store.changed(record);}
     if(record.data.version<8){record.data.version=8;record.data.paper??=paperDefaults();record.data.assets??={};this.plugin.store.changed(record);}
     seal(record.data);this.historyUI=new HistoryUI(this);this.engine=new LayerRenderer(()=>this.doc.createElement('canvas'),this.plugin.reopenCache);await this.engine.load(record.data);await this.paper.loadImage(record.data.paper?.image);
-    if (!meta || meta.id !== id || record.data.sourcePath !== this.file.path) {
+    if (known !== id || record.data.sourcePath !== this.file.path) {
       record.data.sourcePath=this.file.path;
       this.plugin.store.changed(record);
       if (!await this.plugin.store.flush(record)) throw Error(record.error);
     }
     if (this.disposed) return;
-    await this.plugin.spaces.registerRoot(this.file.path,id,!meta);
+    await spaces.link(this.file.path,id);
+    // The file's own copy of the ID is corrected below, so its contents must be in place.
+    if ((!meta || meta.id !== id) && await this.loadedContents()===null) return;
     if (this.disposed) return;
     const session=this;
     this.wrappedGetData=function(...args) {
@@ -165,7 +187,7 @@ class CanvasSession {
     };
     this.canvas.getData=this.wrappedGetData;
     if(this.view.file===this.file)this.canvas.data.canvasDrawing={version:1,id};
-    if (!meta || meta.id !== id) {
+    if ((!meta || meta.id !== id) && this.view.file===this.file) {
       this.view.requestSave();
       await this.view.save();
     }

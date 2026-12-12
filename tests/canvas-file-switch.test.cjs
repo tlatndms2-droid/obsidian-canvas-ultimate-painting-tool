@@ -1,8 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../src/main'),'utf8').replaceAll('\r\n','\n');
 const slice=(from,to)=>{const start=source.indexOf(from),end=source.indexOf(to,start);assert.ok(start>=0&&end>start);return source.slice(start,end);};
-const bind=vm.runInNewContext('(function(id){'+slice('    const session=this;\n    this.wrappedGetData','    if (!meta || meta.id !== id) {\n      this.view.requestSave')+'})');
-const read=vm.runInNewContext('(async function(){'+slice('    const raw=await','    let id=meta')+'return meta;})',{validId:()=>true});
+const bind=vm.runInNewContext('(function(id){'+slice('    const session=this;\n    this.wrappedGetData','    if ((!meta || meta.id !== id) && this.view.file===this.file) {\n      this.view.requestSave')+'})');
+const loaded=vm.runInNewContext('({'+slice('  async loadedContents()','  async initialize()')+'})').loadedContents;
 
 // Mirrors Obsidian's Canvas: one canvas object is reused when a tab switches files.
 function tab(file,id){
@@ -27,19 +27,13 @@ test('a slow drawing load finishing after the switch does not link the new Canva
  bind.call(s,'id-a');
  assert.equal(s.canvas.data.canvasDrawing.id,'id-b');
 });
-test('a switch during the file read does not adopt the other Canvas link',async()=>{
- const a={path:'A.canvas'},b={path:'B.canvas'},s=tab(a,'id-a');
- s.plugin={app:{vault:{read:async()=>{open(s,b,'id-b');return JSON.stringify({nodes:[],edges:[],canvasDrawing:{version:1,id:'id-a'}});}}}};
- assert.equal((await read.call(s)).id,'id-a');
-});
-
-function reading(s,disk,root){s.plugin={app:{vault:{read:async()=>JSON.stringify(disk)}},spaces:{data:{canvases:root?{[s.file.path]:{root}}:{}}}};return read.call(s);}
-test('a session starting before Obsidian replaces the old contents uses its own saved link',async()=>{
- const s=tab({path:'B.canvas'},'id-a');
- assert.equal((await reading(s,{nodes:[],edges:[],canvasDrawing:{version:1,id:'id-b'}},'id-b')).id,'id-b');
- assert.ok(!await reading(s,{nodes:[],edges:[]}));
-});
-test('a registered link that is only in memory is still kept',async()=>{
- const s=tab({path:'A.canvas'},'id-a');
- assert.equal((await reading(s,{nodes:[],edges:[]},'id-a')).id,'id-a');
+test('contents are used only once Obsidian shows this file',async()=>{
+ const a={path:'A.canvas'},b={path:'B.canvas'},s=tab(b,'id-a');
+ // Obsidian already points at B while the tab still holds A.
+ s.view.data='A raw';let reads=0;
+ s.win={setTimeout:(f)=>setTimeout(()=>{if(++reads===2)s.view.data='B raw';f();},0)};
+ s.plugin={app:{vault:{read:async()=>'B raw'}}};
+ assert.equal(await loaded.call(s),'B raw');assert.equal(reads,2);
+ s.view.file=a;s.win.setTimeout=f=>setTimeout(()=>{s.disposed=true;f();},0);
+ assert.equal(await loaded.call(s),null);
 });
