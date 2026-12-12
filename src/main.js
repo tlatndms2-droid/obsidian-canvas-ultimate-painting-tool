@@ -131,7 +131,8 @@ class CanvasSession {
         throw Error('Canvas 파일을 읽을 수 없습니다. 원본을 보호합니다.');
       }
     }
-    const meta=this.canvas.data?.canvasDrawing||disk?.canvasDrawing;
+    // A tab reuses one canvas object, so after a switch its data belongs to another file.
+    const meta=(this.view.file===this.file&&this.canvas.data?.canvasDrawing)||disk?.canvasDrawing;
     if (meta && (meta.version!==1 || !validId(meta.id))) throw Error('지원하지 않는 Canvas 그림 연결입니다. 원본을 보호합니다.');
     let id=meta?.id || randomUUID();
     let record=await require('./storage-load').loadAsync(this.plugin.store,id,this.file.path,!!meta);
@@ -156,11 +157,12 @@ class CanvasSession {
     const session=this;
     this.wrappedGetData=function(...args) {
       const result=session.originalGetData.apply(this,args);
-      result.canvasDrawing={version:1,id};
+      // Until sync() replaces this session, a switched tab must keep its own drawing link.
+      if(session.view.file===session.file)result.canvasDrawing={version:1,id};
       return result;
     };
     this.canvas.getData=this.wrappedGetData;
-    this.canvas.data.canvasDrawing={version:1,id};
+    if(this.view.file===this.file)this.canvas.data.canvasDrawing={version:1,id};
     if (!meta || meta.id !== id) {
       this.view.requestSave();
       await this.view.save();

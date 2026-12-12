@@ -34,3 +34,10 @@ test('failed backup prevents replacing old links',async t=>{
  await assert.rejects(f.spaces.registerRoot('A.canvas',randomUUID(),true),/disk unavailable/);
  assert.equal(f.spaces.data.canvases['A.canvas'],old);
 });
+test('a tab switched to another Canvas portal does not receive the previous drawing link',async t=>{
+ const f=await fixture(t);f.s.view.file={path:'B.canvas'};f.s.canvas.data={};
+ f.ctx.filePath='B.canvas';f.ctx.portalId='other';f.ctx.key='B.canvas#uct-portal:other';
+ await f.spaces.sync(f.s);
+ assert.equal(f.s.canvas.data.canvasDrawing,undefined);
+ assert.equal(Object.keys(f.spaces.data.canvases['A.canvas'].portals).length,0);
+});
