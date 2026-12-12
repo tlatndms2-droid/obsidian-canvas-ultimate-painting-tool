@@ -32,3 +32,14 @@ test('a switch during the file read does not adopt the other Canvas link',async(
  s.plugin={app:{vault:{read:async()=>{open(s,b,'id-b');return JSON.stringify({nodes:[],edges:[],canvasDrawing:{version:1,id:'id-a'}});}}}};
  assert.equal((await read.call(s)).id,'id-a');
 });
+
+function reading(s,disk,root){s.plugin={app:{vault:{read:async()=>JSON.stringify(disk)}},spaces:{data:{canvases:root?{[s.file.path]:{root}}:{}}}};return read.call(s);}
+test('a session starting before Obsidian replaces the old contents uses its own saved link',async()=>{
+ const s=tab({path:'B.canvas'},'id-a');
+ assert.equal((await reading(s,{nodes:[],edges:[],canvasDrawing:{version:1,id:'id-b'}},'id-b')).id,'id-b');
+ assert.ok(!await reading(s,{nodes:[],edges:[]}));
+});
+test('a registered link that is only in memory is still kept',async()=>{
+ const s=tab({path:'A.canvas'},'id-a');
+ assert.equal((await reading(s,{nodes:[],edges:[]},'id-a')).id,'id-a');
+});

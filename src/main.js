@@ -131,8 +131,10 @@ class CanvasSession {
         throw Error('Canvas 파일을 읽을 수 없습니다. 원본을 보호합니다.');
       }
     }
-    // A tab reuses one canvas object, so after a switch its data belongs to another file.
-    const meta=(this.view.file===this.file&&this.canvas.data?.canvasDrawing)||disk?.canvasDrawing;
+    // A tab reuses one canvas object and can still hold the previous file's data here,
+    // so an unsaved link is trusted only when it is the one registered for this file.
+    const unsaved=this.canvas.data?.canvasDrawing;
+    const meta=disk?.canvasDrawing||(unsaved&&unsaved.id===this.plugin.spaces.data.canvases[this.file.path]?.root?unsaved:null);
     if (meta && (meta.version!==1 || !validId(meta.id))) throw Error('지원하지 않는 Canvas 그림 연결입니다. 원본을 보호합니다.');
     let id=meta?.id || randomUUID();
     let record=await require('./storage-load').loadAsync(this.plugin.store,id,this.file.path,!!meta);
