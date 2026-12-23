@@ -16,13 +16,14 @@ class BrushUI {
  el(tag,cls,parent,text){return this.s.element(tag,cls,parent,text);}
  btn(parent,text,action){const b=this.el('button','',parent,text);b.type='button';b.onclick=action;return b;}
  icon(parent,name,label,action){return this.s.button(parent,name,label,action);}
- save(){this.plugin.saveData(this.plugin.settings);for(const s of this.plugin.sessions.values()){s.brushUI?.previewsRefresh();for(const el of s.doc.querySelectorAll('[data-cdt-field]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p&&el!==s.doc.activeElement)el.value=Math.round(p[el.dataset.cdtField]*fields[el.dataset.cdtField][3]);}}for(const el of this.s.doc.querySelectorAll('[data-cdt-check]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p)el.checked=p[el.dataset.cdtCheck];}this.s.updateCursor(this.s.lastPointer||{target:this.s.panel});}
+ save(){this.s.settingsSavePending=false;this.plugin.saveData(this.plugin.settings);this.refresh();}
+ refresh(){for(const s of this.plugin.sessions.values()){s.brushUI?.previewsRefresh();for(const el of s.doc.querySelectorAll('[data-cdt-field]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p&&el!==s.doc.activeElement)el.value=Math.round(p[el.dataset.cdtField]*fields[el.dataset.cdtField][3]);}}for(const el of this.s.doc.querySelectorAll('[data-cdt-check]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p)el.checked=p[el.dataset.cdtCheck];}this.s.updateCursor(this.s.lastPointer||{target:this.s.panel});}
  canvas(parent,p){const c=this.el('canvas','cdt-brush-preview',parent);c.width=220;c.height=64;this.previews.push({c,p});this.s.paintPreview(c,p);return c;}
  scrollSelected(){const list=this.s.panel.querySelector('.cdt-preset-list'),active=list?.querySelector('.is-active');if(active&&!this.s.panel.hidden)list.scrollTop=active.offsetTop-list.offsetTop;}
  previewsRefresh(){this.previews=this.previews.filter(x=>x.c.isConnected);for(const {c,p} of this.previews)this.s.paintPreview(c,p);}
  ensureRendered(){if(this.pendingRender&&this.s.drawing&&['brush','eraser'].includes(this.s.tool))this.render();}
  render(){
-  if(!this.s.drawing){this.pendingRender=true;return;}this.pendingRender=false;
+  this.s.commitSettingsSave();if(!this.s.drawing){this.pendingRender=true;return;}this.pendingRender=false;
   const panel=this.s.panel;panel.replaceChildren();this.previews=this.previews.filter(x=>!panel.contains(x.c)&&x.c.isConnected);
   this.el('div','cdt-panel-heading',panel,this.s.tool==='eraser'?'지우개':'브러시');
   const all=this.plugin.settings.presets.filter(p=>p.tool===this.s.tool),pins=all.filter(p=>p.pinned);
@@ -46,7 +47,7 @@ class BrushUI {
   const p=this.p,[label,min,max,factor]=fields[key],row=this.el('div','cdt-property',parent);
   if(eyes){const eye=this.icon(row,this.quick.includes(key)?'eye':'eye-off','기본 패널 표시: '+label,()=>{this.plugin.settings.sharedQuick[p.tool]=this.quick.includes(key)?this.quick.filter(k=>k!==key):[...this.quick,key];setIcon(eye,this.quick.includes(key)?'eye':'eye-off');eye.setAttribute('aria-pressed',String(this.quick.includes(key)));this.render();this.save();});eye.setAttribute('aria-pressed',String(this.quick.includes(key)));require('./ui-actions').bind(this.s,eye,'action:quick:'+key,label+' 기본 패널 표시',()=>eye.click());}
   const body=this.el('label','cdt-property-body',row,label),line=this.el('div','cdt-range-line',body),range=this.el('input','',line),number=this.el('input','',line);range.type='range';number.type='number';
-  for(const input of [range,number]){input.dataset.cdtField=key;input.dataset.preset=p.id;input.min=min;input.max=max;input.step=1;input.value=Math.round(p[key]*factor);input.setAttribute('aria-label',label+(input===number?' 수치':''));input.oninput=()=>{const n=Number(input.value);if(!Number.isFinite(n))return;p[key]=clamp(n,min,max)/factor;range.value=number.value=Math.round(p[key]*factor);this.save();};}
+  for(const input of [range,number]){input.dataset.cdtField=key;input.dataset.preset=p.id;input.min=min;input.max=max;input.step=1;input.value=Math.round(p[key]*factor);input.setAttribute('aria-label',label+(input===number?' 수치':''));input.oninput=()=>{const n=Number(input.value);if(!Number.isFinite(n))return;p[key]=clamp(n,min,max)/factor;range.value=number.value=Math.round(p[key]*factor);this.s.deferSettingsSave();this.refresh();};input.onchange=()=>this.s.commitSettingsSave();}
   if(['size','opacity','density'].includes(key)){const b=this.icon(line,'spline',label+' 필압 곡선',()=>this.pressure(key));b.classList.toggle('is-active',p[key+'Dynamics'].enabled);}
   return row;
  }
@@ -57,7 +58,7 @@ class BrushUI {
  }
  check(parent,label,object,key,after){const row=this.el('label','cdt-mix-row',parent),input=this.el('input','',row);input.type='checkbox';input.checked=object[key];input.setAttribute('aria-label',label);this.el('span','',row,label);require('./ui-actions').check(this.s,input,object,key,label);input.onchange=()=>{object[key]=input.checked;this.save();after?.();};return input;}
  select(parent,label,object,key,options){const row=this.el('label','cdt-select-row',parent,label),el=this.el('select','',row);el.setAttribute('aria-label',label);for(const [v,t] of options){const o=this.el('option','',el,t);o.value=v;}el.value=object[key];el.onchange=()=>{object[key]=el.value;this.save();};return el;}
- modal(title,cls=''){const m=new Modal(this.plugin.app);m.setTitle(title);m.modalEl.classList.add('cdt-dialog');if(cls)m.modalEl.classList.add(cls);this.modals.add(m);m.onClose=()=>{this.modals.delete(m);this.previewsRefresh();};m.open();return m;}
+ modal(title,cls=''){const m=new Modal(this.plugin.app);m.setTitle(title);m.modalEl.classList.add('cdt-dialog');if(cls)m.modalEl.classList.add(cls);this.modals.add(m);m.onClose=()=>{this.s.commitSettingsSave();this.modals.delete(m);this.previewsRefresh();};m.open();return m;}
  nameDialog(title,value,done){const m=this.modal(title),i=this.el('input','',m.contentEl);i.value=value;i.setAttribute('aria-label',title);this.btn(m.contentEl,'저장',()=>{if(i.value.trim()){done(i.value.trim());m.close();}});i.focus();i.select();}
  confirm(title,action){const m=this.modal(title);this.btn(m.contentEl,'취소',()=>m.close());this.btn(m.contentEl,'확인',()=>{action();m.close();});}
  menu(p,event){const menu=new Menu();this.s.quickTools?.addMenu(menu,"preset:"+p.id);const add=(label,fn)=>menu.addItem(i=>i.setTitle(label).onClick(fn));

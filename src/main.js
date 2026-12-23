@@ -249,6 +249,8 @@ class CanvasSession {
     this.listen(this.host,'pointerdown',e=>this.pointerDown(e),true);
     this.listen(this.win,'pointermove',e=>this.pointerMove(e),true);
     this.listen(this.win,'blur',()=>this.cursorInput?.reset());
+    // 끄는 중에 막대가 화면에서 사라지면 change가 오지 않으므로 손을 뗀 때도 저장한다.
+    for(const type of ['pointerup','pointercancel'])this.listen(this.win,type,()=>this.commitSettingsSave(),true);
     this.listen(this.win,'pointerup',e=>this.pointerUp(e),true);
     this.listen(this.win,'pointercancel',e=>this.pointerUp(e),true);
     this.listen(this.doc,'pointermove',e=>{if(this.isActive()&&this.host.contains(e.target))this.layerPointer={x:e.clientX,y:e.clientY};},true);
@@ -284,6 +286,7 @@ class CanvasSession {
   toggleEraserPie(){this.eraserPie??=new (require('./pie-menu').PieMenu)(this.quickTools,'eraser');this.eraserPie.toggle();}
   toggleBrushDetails(){this.detailPie??=new (require('./brush-detail-pie').BrushDetailPie)(this);this.detailPie.toggle();}
   setMode(on) {
+    this.commitSettingsSave();
     this.cursorInput?.reset();
     this.clearCtrlPick();
     this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();
@@ -298,7 +301,7 @@ class CanvasSession {
     this.host.dispatchEvent(new this.win.CustomEvent('canvas-drawing-tool-bar:mode-change',{bubbles:true,detail:{drawing:on}}));
     this.plugin.keyboard?.update();this.visibility?.apply();this.refreshControls();if(on&&this.plugin.settings.colorCollapsed===false)this.colorUI?.open();this.scheduleRender();
   }
-  settle(blurText=true){this.clearCtrlPick();this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();require('./navigation-shortcuts').reset(this);require('./layer-pick').clearHover(this);this.figures?.confirm();this.selection?.confirm(false);this.selection?.end();this.restoreCtrlObject();this.finishStroke();this.colorUI?.close();if(blurText)for(const n of this.canvas.nodes.values())if(n.isEditing)n.blur();}
+  settle(blurText=true){this.commitSettingsSave();this.clearCtrlPick();this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();require('./navigation-shortcuts').reset(this);require('./layer-pick').clearHover(this);this.figures?.confirm();this.selection?.confirm(false);this.selection?.end();this.restoreCtrlObject();this.finishStroke();this.colorUI?.close();if(blurText)for(const n of this.canvas.nodes.values())if(n.isEditing)n.blur();}
   isActive() { return this.plugin.app.workspace.activeLeaf?.view===this.view; }
   keyDown(event,fromScope=false) {
     if(!fromScope&&this.plugin.keyboard?.handled.has(event))return;
@@ -353,6 +356,9 @@ class CanvasSession {
   restoreCtrlObject(){if(!this.ctrlObject)return;const tool=this.ctrlObject;this.ctrlObject=null;this.selectTool(tool);}
   clearCtrlPick(){const p=this.ctrlPick;this.ctrlPick=null;if(p&&this.host.hasPointerCapture(p.id))this.host.releasePointerCapture(p.id);}
   restoreTemporaryTool(){if(!this.temporaryTool)return;const tool=this.temporaryTool;this.temporaryTool=null;this.selectTool(tool);}
+  // 값 막대는 끄는 동안 메모리에만 반영하고 파일 저장은 손을 뗄 때 한 번만 한다.
+  deferSettingsSave(){this.settingsSavePending=true;}
+  commitSettingsSave(){if(!this.settingsSavePending)return;this.settingsSavePending=false;this.plugin.saveData(this.plugin.settings);}
   toggleTransparentColor(){const q=this.plugin.settings;q.transparentColor=!q.transparentColor;if(this.figures.pending){this.figures.pending.transparentColor=q.transparentColor;this.figures.preview();}this.colorUI.sync();if(this.lastPointer)this.updateCursor(this.lastPointer);this.plugin.saveData(q);}
   selectColorSlot(slot){const q=this.plugin.settings;q.transparentColor=false;const colors=this.colorSettings();colors.activeColor=slot;const color=slot==='main'?colors.mainColor:colors.secondaryColor;if(this.tool==='shape'){q.shapeStyle.color=color;if(this.figures.pending){this.figures.pending.transparentColor=false;this.figures.pending.color=color;this.figures.preview();}}else q.color=color;this.colorUI.sync();this.refreshControls();this.plugin.saveData(q);}
   undoDrawing(redo=false){if(this.figures?.pending){if(!redo)this.figures.undoPoint();return;}this.selection.end();this.finishStroke();const r=this.record;if(r.history.travel(redo)){this.engine.load(r.data).then(()=>this.scheduleRender());this.plugin.refreshLayers(r);this.plugin.store.changed(r);this.plugin.repaint(r);this.plugin.queueSave();}}
@@ -541,6 +547,7 @@ class CanvasSession {
     if(!this.figures.pending&&!active&&!this.layers.hidden){this.layerUI.refreshThumbnails();this.thumbAt=Date.now();}this.selection.render();this.figures.render();this.anchors?.render();
   }
   destroy() {
+    this.commitSettingsSave();
     this.figures?.confirm();this.finishStroke();this.plugin.flush();this.disposed=true;
     this.zoomExtension?.();
     for(const off of this.listeners)off();
