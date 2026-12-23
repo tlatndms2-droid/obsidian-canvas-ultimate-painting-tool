@@ -427,7 +427,8 @@ class CanvasSession {
     if(this.selection.regions?.length)stroke.selectionClip=this.selection.regions.map(r=>({op:r.op,points:r.points.map(pt=>[pt[0]-(layer.offset?.x||0),pt[1]-(layer.offset?.y||0)])}));
     const origin=event.shiftKey&&this.lineOrigin?.tool===presetTool&&this.lineOrigin.layerId===layer.id?this.lineOrigin:null;
     if(origin&&device.brushSnapEnabled&&presetTool==='brush'){const snapped=require('./brush-snap').point(origin.point,point,device.brushSnapAngle);point.splice(0,point.length,...snapped);}
-    if(origin){stroke.points=[origin.point.slice(),point];if(stroke.mixSamples)stroke.mixSamples=[this.engine.sample(origin.point[0]+(layer.offset?.x||0),origin.point[1]+(layer.offset?.y||0)),stroke.mixSamples[0]];}
+    // 펜이 닿고 떨어질 때의 필압은 거의 0이라 직선이 가늘거나 안 보이므로, 양 끝 모두 프리셋 값 그대로 긋는다.
+    if(origin){stroke.points=[origin.point,point].map(([x,y,,,,angle])=>[x,y,1,1,1,angle]);if(stroke.mixSamples)stroke.mixSamples=[this.engine.sample(origin.point[0]+(layer.offset?.x||0),origin.point[1]+(layer.offset?.y||0)),stroke.mixSamples[0]];}
     this.linePreview?.replaceChildren();
     delete stroke.defaults;delete stroke.quick;delete stroke.shortcut;
     r.data.version=Math.max(r.data.version,stroke.mix&&stroke.mixType?10:stroke.selectionClip?9:8);
