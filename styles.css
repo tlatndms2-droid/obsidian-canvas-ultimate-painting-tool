@@ -134,7 +134,8 @@
 .cdt-detail-content .cdt-range-line{gap:4px;}
 .cdt-detail-content .cdt-range-line input[type=number]{width:54px;}
 .cdt-detail-content input,.cdt-detail-content select,.cdt-detail-content button{font-size:11px;max-width:100%;color:var(--text-normal);}
-.cdt-detail-content input[type=number],.cdt-detail-content select{background:var(--background-modifier-form-field);border-color:var(--background-modifier-border);}
+.cdt-detail-content input[type=number],.cdt-detail-content input:not([type]),.cdt-detail-content select{background:var(--background-modifier-form-field);border-color:var(--background-modifier-border);}
+.cdt-detail-content input:not([type]){height:28px;padding:4px 8px;border:1px solid var(--background-modifier-border);border-radius:var(--input-radius);}
 .cdt-detail-content button{background:var(--interactive-normal);}
 .cdt-detail-content input[type=range]{min-width:20px;}
 .cdt-detail-content .cdt-mix-row{display:flex;align-items:center;gap:6px;font-size:11px;}
@@ -153,6 +154,8 @@
 [data-pie-theme=light] .cdt-detail-preview{filter:invert(1) brightness(.45);}
 .cdt-detail-close,.cdt-detail-legacy{position:absolute!important;right:0;top:0;width:28px;height:28px;padding:4px!important;min-width:26px;background:var(--background-primary)!important;color:var(--text-normal);border:1px solid var(--background-modifier-border)!important;border-radius:50%;box-shadow:none!important;}
 .cdt-detail-legacy{top:auto;bottom:0;}
+.cdt-detail-back{position:absolute!important;left:0;top:0;width:28px;height:28px;padding:4px!important;min-width:26px;background:var(--background-primary)!important;color:var(--text-normal);border:1px solid var(--background-modifier-border)!important;border-radius:50%;box-shadow:none!important;}
+.cdt-detail-content .cdt-detail-style{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 
 .cdt-curve-drag-hint{display:block;font-size:11px;color:var(--text-muted);line-height:1.4;margin:6px 0}.cdt-curve-graph.is-delete-pending,.cdt-detail-graph.is-delete-pending{outline:2px dashed var(--text-error,#d34b4b);cursor:no-drop}.is-delete-pending .is-delete-target{fill:var(--text-error,#d34b4b)!important;opacity:.55}
 

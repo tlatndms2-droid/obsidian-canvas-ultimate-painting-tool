@@ -78,7 +78,7 @@ class MarkdownSession extends CanvasSession {
  keyDown(e,fromScope=false){if(!this.isActive())return;
   if(e.key==='Escape'&&this.layerUI?.penDragCancel){this.layerUI.penDragCancel();e.preventDefault();e.stopImmediatePropagation();return;}
   if(require('../src/pie-input').picker(this,e))return;
-  if(this.brushPie?.key(e)||this.detailPie?.key(e)||this.eraserPie?.key(e)||this.shapePie?.key(e)||this.layerPie?.key(e))return;
+  if(this.brushPie?.key(e)||this.detailPie?.key(e)||this.eraserPie?.key(e)||this.shapePie?.key(e)||this.shapeDetailPie?.key(e)||this.layerPie?.key(e))return;
   if(this.colorUI?.pie?.key(e))return;
   if(this.quickTools?.pie?.key(e))return;
   if(this.drawing&&e.code==='Escape'&&!this.figures.pending&&!this.selection.drag&&!this.selection.parts?.length&&!this.colorUI.pick){e.preventDefault();e.stopImmediatePropagation();this.setMode(false);return;}
@@ -93,7 +93,7 @@ class MarkdownSession extends CanvasSession {
   if(!this.host.classList.contains('mdt-host'))return;
   // Read geometry before writes; drawing and panning do not change panel layout.
   const width=this.host.clientWidth,height=this.host.clientHeight;
-  const pie=!!(this.brushPie?.root||this.quickTools.pie?.root||this.colorUI.pie?.root||this.eraserPie?.root||this.shapePie?.root||this.layerPie?.root||this.detailPie?.root);
+  const pie=!!(this.brushPie?.root||this.quickTools.pie?.root||this.colorUI.pie?.root||this.eraserPie?.root||this.shapePie?.root||this.shapeDetailPie?.root||this.layerPie?.root||this.detailPie?.root);
   const key=[width,height,this.drawing,this.mdPanel,this.tool,pie,this.quickTools.opened,this.layerPanelPoint?.x,this.layerPanelPoint?.y,this.navigator?.button,this.zoomReset];
   if(renderOnly&&this.mdLayoutKey?.length===key.length&&key.every((v,i)=>v===this.mdLayoutKey[i]))return;
   const hide=(el,value)=>{if(el&&el.hidden!==value)el.hidden=value;};

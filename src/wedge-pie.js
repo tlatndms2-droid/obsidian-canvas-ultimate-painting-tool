@@ -17,7 +17,8 @@ function wedgePath(index,count){
 class WedgePie{
  constructor(s,{label,theme,link}){this.s=s;this.label=label;this.theme=theme;this.link=link;this.root=null;}
  toggle(at){if(this.root)this.close();else this.open(at);}
- open(at){const s=this.s;if(!s.ready||s.active||s.figures.pending||s.selection.drag)return;
+ available(){const s=this.s;return s.ready&&!s.active&&!s.figures.pending&&!s.selection.drag;}
+ open(at){const s=this.s;if(!this.available())return;
   require('./pie-theme').closeOthers(s,this);
   this.returnFocus=s.doc.activeElement;s.quickTools.close();if(!s.drawing)s.setMode(true);this.hidePanels();
   this.root=s.element('div','cdt-panel cdt-pie-overlay cdt-wedge-overlay',s.doc.body);this.root.setAttribute('role','dialog');this.root.setAttribute('aria-label',this.label);this.root.tabIndex=-1;
