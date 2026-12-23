@@ -21,7 +21,7 @@ class PieMenu extends WedgePie{
   if(this.pages>1){const row=s.element('div','cdt-wedge-actions cdt-wedge-pages',hub);
    s.button(row,'chevron-left','이전 도구 페이지',()=>this.turn(-1));s.element('span','',row,`${this.page+1} / ${this.pages}`);s.button(row,'chevron-right','다음 도구 페이지',()=>this.turn(1));}
  }
- drawEmpty(hub){const s=this.s;s.element('strong','cdt-wedge-title',hub,'등록한 도구가 없습니다');s.element('div','cdt-wedge-note',hub,'브러시 목록에서 우클릭해 등록');
+ drawEmpty(hub){const s=this.s;s.element('strong','cdt-wedge-title',hub,'등록한 도구가 없습니다');s.element('div','cdt-wedge-note',hub,'브러시 목록에서 우클릭');
   const row=s.element('div','cdt-wedge-actions',hub),go=s.element('button','cdt-wedge-pill cdt-wedge-done',row,'도구 등록하기');go.type='button';go.onclick=()=>{this.close();s.openToolPanel('brush');};}
  turn(delta){if(this.pages<2)return;this.page=(this.page+delta+this.pages)%this.pages;this.focused=this.initial();this.render();}
  key(e){if(this.root&&['PageUp','PageDown'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();this.turn(e.code==='PageDown'?1:-1);return true;}return super.key(e);}
