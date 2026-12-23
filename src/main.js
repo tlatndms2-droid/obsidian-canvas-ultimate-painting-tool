@@ -328,7 +328,6 @@ class CanvasSession {
     if(require('./keyboard-keys').keyOf(event)===this.plugin.settings.shortcuts.colorPie){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.colorUI.toggle();return;}
     if(require('./keyboard-keys').keyOf(event)===this.plugin.settings.shortcuts.pie){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.quickTools.toggle();return;}
     if(require('./keyboard-keys').keyOf(event)===this.plugin.settings.shortcuts.drawing){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.setMode(!this.drawing);return;}
-    if(require('./keyboard-keys').keyOf(event)===this.plugin.settings.shortcuts.layers){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)this.toggleLayerPanel();return;}
     if(!this.drawing)return;
     if(event.key==='Alt'&&!event.repeat&&this.lastPointer)require('./layer-pick').hover(this,{target:this.lastPointer.target,clientX:this.lastPointer.clientX,clientY:this.lastPointer.clientY,buttons:this.lastPointer.buttons,altKey:true,ctrlKey:event.ctrlKey,metaKey:event.metaKey});
     if(require('./navigation-shortcuts').down(this,event))return;
@@ -341,13 +340,13 @@ class CanvasSession {
     if(!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey){const k=event.key.toUpperCase(),q=this.plugin.settings,keys=q.shortcuts;let handled=true;
       if(k===keys.drawing){if(!event.repeat)this.setMode(!this.drawing);}
       else if(k===keys.color){if(!event.repeat)this.colorUI.togglePanel();}
-      else if(k===keys.layers){if(!event.repeat)this.toggleLayerPanel();}
+      else if(k===keys.layers){if(!event.repeat)this.toggleLayerPie();}
       else if(this.drawing&&k===keys.swap){if(!event.repeat)this.selectColorSlot(this.colorSettings().activeColor==='main'?'secondary':'main');}
       else if(this.drawing&&k===keys.transparent){if(!event.repeat){this.toggleTransparentColor();}}
       else if(this.drawing&&k===keys.mix){if(!event.repeat){const p=selected(q,'brush');p.mix=!p.mix;this.brushUI.save();if(this.tool==='brush')this.brushUI.render();}}
       else if(this.drawing&&k===keys.selection){if(!event.repeat){q.selectionMethod=['rectangle','lasso'].includes(this.tool)?(this.tool==='rectangle'?'lasso':'rectangle'):(q.selectionMethod||'rectangle');this.selectTool(q.selectionMethod);}}
       else if(k===keys.quick){if(!event.repeat)this.quickTools.togglePanel();}
-      else if(this.drawing&&k===keys.shape)this.selectTool('shape');
+      else if(this.drawing&&k===keys.shape){if(!event.repeat)this.toggleShapePie();}
       else if(this.drawing&&k===keys.move){if(!event.repeat&&!this.temporaryTool){this.temporaryTool=this.tool;this.selectTool('move-layer');}}
       else handled=false;if(handled){event.preventDefault();event.stopImmediatePropagation();return;}}
     if(this.drawing&&this.quickTools?.handleKey(event))return;

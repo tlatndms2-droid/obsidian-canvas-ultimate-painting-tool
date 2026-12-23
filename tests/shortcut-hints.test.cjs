@@ -18,6 +18,11 @@ test('브러시와 지우개 버튼 설명은 현재 키가 파이 메뉴를 연
  assert.equal(s.brushButton.title,'브러시 도구 · F2: 파이 메뉴');assert.equal(s.eraserButton.title,'지우개 도구 · 파이 메뉴: 지정 안 함');
  assert.equal(s.brushButton.getAttribute('aria-label'),s.brushButton.title);
 });
+test('도형과 레이어 버튼 설명도 현재 키가 파이 메뉴를 연다고 알린다',()=>{
+ const shortcuts={shape:'A',layers:'3'},s=setup(shortcuts);s.editButtons={shape:new El()};s.layerToggle=new El();
+ actions.labels(s);assert.equal(s.editButtons.shape.title,'도형 도구 · A: 파이 메뉴');assert.equal(s.layerToggle.title,'레이어 · 3: 파이 메뉴');
+ shortcuts.shape='F2';shortcuts.layers='';actions.labels(s);assert.equal(s.editButtons.shape.title,'도형 도구 · F2: 파이 메뉴');assert.equal(s.layerToggle.title,'레이어 · 파이 메뉴: 지정 안 함');
+});
 test('선택 도구 버튼 설명은 방식과 현재 전환 키를 함께 알린다',()=>{
  const shortcuts={selection:'W'},s=setup(shortcuts),b=new El();s.editButtons={rectangle:b};
  s.panel=new El();s.quickTools.render=()=>{};s.tool='rectangle';s.refreshControls();assert.equal(b.title,'선택 영역 · 사각형 · W: 전환');

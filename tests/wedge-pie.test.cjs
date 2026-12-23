@@ -148,7 +148,12 @@ test('작업환경을 가져오면 켜 둔 별도 새 브러시 번호를 따라
  const {workspaces}=Workspaces.importWorkspaces({format:'canvas-drawing-workspace',version:1,workspace:{name:'시험',state}}),next=workspaces[0].state;
  assert.deepEqual(next.pieFavorites.brush.map(id=>next.presets.find(p=>p.id===id)?.name),['추가 2','추가 5']);
 });
+test('도형과 레이어 메뉴는 값 막대에 초점이 있어도 연 키로 닫힌다',()=>{
+ const {s,q}=setup(),pie=new ShapePie(s);pie.open();pie.highlight('width');const range=pie.hub.querySelector('input');range.type='range';
+ assert.equal(pie.key(key('KeyA','ㅁ',{target:range})),true);assert.equal(pie.root,null);
+ q.shortcuts.shape='F6';pie.open();pie.key(key('KeyA','a',{target:pie.root}));assert.ok(pie.root);pie.key(key('F6','F6',{target:pie.root}));assert.equal(pie.root,null);
+});
 test('도형과 레이어 버튼 설명은 파이 메뉴와 현재 키를 알린다',()=>{
  const {s}=setup();Object.assign(s,{colorButton:new Dom()});s.colorUI.hints=()=>{};s.quickTools.button=new Dom();actions.labels(s);
- assert.match(s.editButtons.shape.title,/^도형 파이 메뉴 · /);assert.match(s.layerToggle.title,/^레이어 파이 메뉴 · /);
+ assert.match(s.editButtons.shape.title,/^도형 도구 · .*파이 메뉴/);assert.match(s.layerToggle.title,/^레이어 · .*파이 메뉴/);
 });
