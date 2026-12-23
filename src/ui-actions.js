@@ -48,7 +48,7 @@ function handle(s,e){if(!s.drawing)return false;const key=keyOf(e);if(!key)retur
   if(id==='action:setting:cursorPressure')s.uiActions.set(id,{run:()=>{q.cursorPressure=!q.cursorPressure;s.plugin.saveData(q)}});
   if(id.startsWith('action:quick:'))s.uiActions.set(id,{run:()=>{const k=id.slice(13),list=s.brushUI.quick;q.sharedQuick[s.tool==='eraser'?'eraser':'brush']=list.includes(k)?list.filter(v=>v!==k):[...list,k];s.brushUI.render();s.brushUI.save();}});
  }
- const special=[['panel:swap','색 전환',()=>s.selectColorSlot(q.activeColor==='main'?'secondary':'main')],['panel:transparent','투명색',()=>s.toggleTransparentColor()],['panel:mix','색 혼합',()=>{const p=require('./brush').selected(q,'brush');p.mix=!p.mix;s.brushUI.save();if(s.tool==='brush')s.brushUI.render();}]];
+ const special=[['panel:swap','색 전환',()=>s.selectColorSlot(s.colorSettings().activeColor==='main'?'secondary':'main')],['panel:transparent','투명색',()=>s.toggleTransparentColor()],['panel:mix','색 혼합',()=>{const p=require('./brush').selected(q,'brush');p.mix=!p.mix;s.brushUI.save();if(s.tool==='brush')s.brushUI.render();}]];
  for(const[id,name,run]of special)s.uiActions.set(id,{name,run});
  const entry=[...s.uiActions].find(([id])=>keyFor(q,id)===key&&!['panel:brush','panel:eraser','panel:shape','panel:selection'].includes(id));if(!entry)return false;
  if(!s.drawing&&(/^(action:brush:|panel:(mix|swap|transparent)$)/.test(entry[0])))return false;
