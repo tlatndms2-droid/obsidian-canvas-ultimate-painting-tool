@@ -89,3 +89,12 @@ test('도형 메뉴는 확정 전 도형이 있어도 열려 굵기를 바로 �
  pie.highlight('width');input(pie.hub.querySelector('input'),44);assert.equal(fig.shown.width,44);
  pie.goto('color');assert.equal(s.shapeDetailPie.tab,'color');assert.deepEqual(confirmed,[]);
 });
+test('브러시 상세 설정도 소재를 창 없이 메뉴 안에서 고르고, 이름을 적는 중에는 단축키로 닫히지 않는다',()=>{
+ const {s,q}=setup();s.tool='brush';s.brushUI.render=()=>{};s.detailPie=new (require('../src/brush-detail-pie').BrushDetailPie)(s);const pie=s.detailPie,preset=s.brushUI.p;pie.tab='texture';pie.open();
+ press(labelled(pie.body,'종이 재질 소재 선택'));assert.equal(pie.title.textContent,'종이 재질 소재');assert.equal(s.brushUI.modals.size,0);
+ press(pie.body.descendants().find(e=>/^소재 이름 변경/.test(e.getAttribute('aria-label')||'')));const name=labelled(pie.body,'소재 이름');
+ assert.equal(pie.key(key('KeyQ','Q',{shiftKey:true,target:name})),false);assert.ok(pie.root);
+ pie.key(key('Escape','Escape',{target:name}));assert.equal(pie.title.textContent,'종이 재질 소재');
+ press(labelled(pie.body,'선택'));assert.equal(preset.textureAsset.id,q.library.find(a=>a.kind==='texture').id);assert.equal(preset.texture,true);assert.match(pie.title.textContent,/^질감/);
+ pie.key(key('KeyQ','Q',{shiftKey:true,target:pie.root}));assert.equal(pie.root,null);
+});

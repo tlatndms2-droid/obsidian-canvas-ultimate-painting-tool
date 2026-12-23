@@ -1,21 +1,24 @@
 'use strict';
 const {setIcon}=require('obsidian');
+const {MaterialUI}=require('./material-ui');
 const {clone,clamp,slopes,linear}=require('./brush');
 const categories=[['size','크기','circle'],['opacity','불투명도','droplet'],['pressure','필압','spline'],['tip','끝 모양','pen-tool'],['spacing','간격','ellipsis'],['stabilization','보정','activity'],['texture','질감','sparkles'],['mix','혼합','layers']];
 // 도형의 선 모양 메뉴(shape-detail-pie.js)가 이 틀을 이어받아 항목과 내용만 바꾼다.
 class BrushDetailPie{
- constructor(s){this.s=s;this.tab='pressure';this.pressureKind='size';}
+ constructor(s){this.s=s;this.tab='pressure';this.pressureKind='size';this.pages=[];}
  get categories(){return categories;}
  get label(){return '브러시 상세 설정 파이 메뉴';}
  get theme(){return 'details';}
  get name(){return this.preset.name;}
  available(){const s=this.s;return s.ready&&!s.active&&!s.figures.pending&&!s.selection.drag;}
- prepare(){const s=this.s;if(!['brush','eraser'].includes(s.tool))s.selectTool('brush');this.preset=s.brushUI.p;}
+ prepare(){const s=this.s;if(!['brush','eraser'].includes(s.tool))s.selectTool('brush');this.preset=s.brushUI.p;
+  // 창은 메뉴 뒤에 가려지므로 소재 UI가 여는 창만 메뉴 안에 그린다.
+  const u=Object.create(s.brushUI);u.modal=title=>this.page(title);u.render=()=>s.brushUI.render();this.materials=new MaterialUI(u);}
  centerX(rect){return rect.left+rect.width/2;}
  makePreview(){return this.s.brushUI.canvas(this.center,this.preset);}
  paint(){this.s.paintPreview(this.preview,this.preset);}
  corners(){const s=this.s;s.button(this.disk,'settings-2','기존 전체 상세 설정',e=>{e.stopPropagation();this.close();s.brushUI.detailsDialog();}).classList.add('cdt-detail-legacy');}
- closes(e){return require('./keyboard-keys').keyOf(e)===this.s.plugin.settings.shortcuts.brushDetails;}
+ closes(e){return !(this.pages.length&&e.target.closest('input'))&&require('./keyboard-keys').keyOf(e)===this.s.plugin.settings.shortcuts.brushDetails;}
  toggle(){if(this.root)this.close();else this.open();}
  open(){const s=this.s;if(!this.available())return;require('./pie-theme').closeOthers(s,this);if(!s.drawing)s.setMode(true);
   this.prepare();this.panels=[s.panel,s.figures.panel,s.layers,s.quickTools.panel].map(el=>({el,hidden:el.hidden}));for(const {el}of this.panels)el.hidden=true;
@@ -29,15 +32,18 @@ class BrushDetailPie{
   this.corners();
   s.button(this.disk,'x','파이 메뉴 닫기',()=>this.close()).classList.add('cdt-detail-close');this.show(this.tab);this.root.focus({preventScroll:true});this.onKey=e=>this.key(e);s.doc.addEventListener('keydown',this.onKey,true);this.onResize=()=>this.close();s.win.addEventListener('resize',this.onResize);
  }
+ // 소재 목록·이름 입력·삭제 확인을 따로 창을 띄우지 않고 가운데에 보인다.
+ page(title){const body=this.body,before=[...body.childNodes],name=this.title.textContent,contentEl=this.s.element('div','cdt-detail-page');body.replaceChildren(contentEl);this.title.textContent=title;
+  const page={contentEl,close:()=>{this.pages=this.pages.filter(p=>p!==page);if(contentEl.parentNode!==body)return;body.replaceChildren(...before);this.title.textContent=name;}};this.pages.push(page);return page;}
  save(){this.s.brushUI.save();this.paint();}
- show(tab){if(!this.root)return;this.s.commitSettingsSave();this.tab=tab;this.body.replaceChildren();this.title.textContent=this.categories.find(v=>v[0]===tab)[1]+' · '+this.name;this.categories.forEach((v,i)=>{this.sectors[i].classList.toggle('is-active',v[0]===tab);this.buttons[i].classList.toggle('is-active',v[0]===tab);this.buttons[i].setAttribute('aria-pressed',String(v[0]===tab));});this.content(tab,this.body);this.paint();
+ show(tab){if(!this.root)return;this.s.commitSettingsSave();this.tab=tab;this.pages=[];this.body.replaceChildren();this.title.textContent=this.categories.find(v=>v[0]===tab)[1]+' · '+this.name;this.categories.forEach((v,i)=>{this.sectors[i].classList.toggle('is-active',v[0]===tab);this.buttons[i].classList.toggle('is-active',v[0]===tab);this.buttons[i].setAttribute('aria-pressed',String(v[0]===tab));});this.content(tab,this.body);this.paint();
   for(const el of this.body.querySelectorAll('input,select')){el.addEventListener('input',()=>this.paint());el.addEventListener('change',()=>this.paint());}
  }
  content(tab,b){const u=this.s.brushUI,p=this.preset;
   if(['size','opacity','spacing','stabilization'].includes(tab)){u.field(b,tab);if(['size','opacity'].includes(tab)){u.check(b,'필압에 따라 조절',p[tab+'Dynamics'],'enabled');u.btn(b,'필압 곡선 편집',()=>{this.pressureKind=tab;this.show('pressure');});}}
   if(tab==='pressure')this.pressure();
-  if(tab==='tip')u.materials.tip(b,()=>this.show('tip'));
-  if(tab==='texture')u.materials.texture(b,()=>this.show('texture'));
+  if(tab==='tip')this.materials.tip(b,()=>this.show('tip'));
+  if(tab==='texture')this.materials.texture(b,()=>this.show('texture'));
   if(tab==='mix'){u.check(b,'바탕색 혼합',p,'mix');u.select(b,'혼합 종류',p,'mixType',require('./color-mixing').types);u.field(b,'paintAmount');u.field(b,'colorStretch');u.select(b,'혼합 참고 레이어',p,'mixSource',[['current','현재 레이어'],['visible','보이는 Drawing 레이어']]);}
  }
  pressure(){const s=this.s,u=s.brushUI,b=this.body,p=this.preset;const select=s.element('select','cdt-detail-pressure-kind',b);select.setAttribute('aria-label','필압 적용 대상');for(const [value,name]of [['size','크기'],['opacity','불투명도'],['density','농도']]){const option=s.element('option','',select,name);option.value=value;}select.value=this.pressureKind;select.onchange=()=>{this.pressureKind=select.value;this.show('pressure');};
@@ -53,7 +59,7 @@ class BrushDetailPie{
   require('./curve-drag-delete').install(graph,{dragging:()=>drag,index:()=>current,curve:()=>dynamics.curve,remove:()=>{dynamics.curve.splice(current,1);current=-1;redraw();}});
   s.element('small','cdt-detail-axis',b,'누르는 힘 →');const presets=s.element('div','cdt-detail-curve-presets',b);for(const [name,curve]of [['직선',linear()],['부드럽게',[[0,0],[.3,.5],[.7,.85],[1,1]]],['강하게',[[0,0],[.3,.1],[.7,.45],[1,1]]]])u.btn(presets,name,()=>{dynamics.curve=clone(curve);dynamics.enabled=true;redraw();this.save();});redraw();
  }
- key(e){if(!this.root)return false;if(e.target.closest('.modal'))return false;if(e.code==='Escape'||this.closes(e)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)this.close();return true;}if(e.target.closest('input,select,textarea'))return false;if(e.target.closest('.cdt-detail-graph')&&['Delete','Backspace'].includes(e.key)){e.target.closest('.cdt-detail-graph').onkeydown(e);e.stopImmediatePropagation();return true;}if(e.code!=='Tab'){e.preventDefault();e.stopImmediatePropagation();}return true;}
+ key(e){if(!this.root)return false;if(e.target.closest('.modal'))return false;if(e.code==='Escape'&&this.pages.length){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)this.pages.at(-1).close();return true;}if(e.code==='Escape'||this.closes(e)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)this.close();return true;}if(e.target.closest('input,select,textarea'))return false;if(e.target.closest('.cdt-detail-graph')&&['Delete','Backspace'].includes(e.key)){e.target.closest('.cdt-detail-graph').onkeydown(e);e.stopImmediatePropagation();return true;}if(e.code!=='Tab'){e.preventDefault();e.stopImmediatePropagation();}return true;}
  close(){if(!this.root)return;const s=this.s;s.commitSettingsSave();this.cancelCurve?.();this.root.remove();this.root=null;this.unwatch?.();for(const {el,hidden}of this.panels||[])el.hidden=hidden;s.doc.removeEventListener('keydown',this.onKey,true);s.win.removeEventListener('resize',this.onResize);s.brushUI.previews=s.brushUI.previews.filter(v=>v.c.isConnected);if(s.drawing&&!s.disposed&&s.host.isConnected)s.host.focus({preventScroll:true});}
 }
 module.exports={BrushDetailPie};
