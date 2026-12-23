@@ -214,12 +214,12 @@ class CanvasSession {
     this.toggle=this.button(this.toolbar,'pen-tool','Drawing 툴바 켜기',()=>this.setMode(!this.drawing));
     this.toggle.classList.add('cdt-toggle');
     this.tools=this.element('div','cdt-tools',this.toolbar);this.tools.hidden=true;
-    this.brushButton=this.button(this.tools,'paintbrush','브러시 (B)',()=>this.openToolPanel('brush'));
-    this.eraserButton=this.button(this.tools,'eraser','지우개 (E)',()=>this.openToolPanel('eraser'));
+    this.brushButton=this.button(this.tools,'paintbrush','브러시 (B)',()=>this.toggleBrushPie());
+    this.eraserButton=this.button(this.tools,'eraser','지우개 (E)',()=>this.toggleEraserPie());
     this.colorButton=this.button(this.tools,'palette','색 선택',()=>this.colorUI.toggle());
     this.colorButton.remove();
     this.editButtons={};for(const [tool,icon,label]of [['rectangle','scan','선택 영역 (W로 방식 전환)']])this.editButtons[tool]=this.button(this.tools,icon,label,()=>this.selectTool(this.plugin.settings.selectionMethod||'rectangle'));
-    for(const [tool,icon,label]of [['move-layer','box-select','오브젝트 · 레이어 전체 조작 (Ctrl+드래그)'],['shape','shapes','도형 (A)']])this.editButtons[tool]=this.button(this.tools,icon,label,()=>this.selectTool(tool));
+    for(const [tool,icon,label]of [['move-layer','box-select','오브젝트 · 레이어 전체 조작 (Ctrl+드래그)'],['shape','shapes','도형 (A)']])this.editButtons[tool]=this.button(this.tools,icon,label,()=>tool==='shape'?this.toggleShapePie():this.selectTool(tool));
     this.paperButton=this.button(this.tools,'file-image','배경 용지',()=>this.paper.open());
     this.raster=this.element('canvas','cdt-raster',this.host);
     this.raster.setAttribute('aria-label','Canvas 그림');
@@ -228,7 +228,7 @@ class CanvasSession {
     this.brushUI=new BrushUI(this);
     this.colorPopup=this.element('div','cdt-color-popup',this.host);this.colorPopup.hidden=true;
     this.colorUI=new ColorUI(this);if(!this.host.classList.contains('mdt-host')){this.tools.append(this.colorButton);this.colorButton.setAttribute('aria-label','색상 파이 메뉴');this.colorButton.title='색상 파이 메뉴 · Ctrl+Alt+C';this.colorButton.oncontextmenu=e=>{e.preventDefault();const {Menu}=require('obsidian'),m=new Menu();m.addItem(i=>i.setTitle('기존 색상 패널').onClick(()=>this.colorUI.togglePanel()));m.addItem(i=>i.setTitle('색상 파이 메뉴 단축키').onClick(()=>require('./tool-shortcuts').shortcutDialog(this,'panel:colorPie','색상 파이 메뉴')));m.showAtMouseEvent(e);};}
-    if(!this.host.classList.contains('mdt-host'))this.layerToggle=this.button(this.tools,'layers','레이어 패널',()=>this.toggleLayerPanel({x:this.toolbar.getBoundingClientRect().right,y:this.layerToggle.getBoundingClientRect().top,besideToolbar:true}));
+    if(!this.host.classList.contains('mdt-host'))this.layerToggle=this.button(this.tools,'layers','레이어 파이 메뉴',()=>this.toggleLayerPie());
     this.refreshControls();
     this.layers=this.element('aside','cdt-layers',this.host);
     this.layerUI=new LayerUI(this);this.layerUI.render();
@@ -275,6 +275,7 @@ class CanvasSession {
     this.retry.hidden=!!this.loadError;
   }
   toggleLayerPanel(from){if(!this.drawing)return;const open=this.layers.hidden;this.plugin.settings.layersCollapsed=!open;if(this.cm)this.mdPanel=open?'layers':null;if(open){const h=this.host.getBoundingClientRect();this.layerPanelPoint=from||this.layerPointer||{x:h.left+h.width/2,y:h.top+40};}else this.layerPanelPoint=null;this.workspaceUI.applyLayout();this.applyMdLayout?.();this.positionLayers();this.plugin.saveData(this.plugin.settings);}
+  openLayerPanel(){if(this.layers.hidden)this.toggleLayerPanel({x:this.toolbar.getBoundingClientRect().right,y:this.layerToggle.getBoundingClientRect().top,besideToolbar:true});}
   movedLayers(){const p=this.plugin.settings.panelPositions?.layers;return p?.moved?p:null;}
   positionLayers(){
     const p=this.layerPanelPoint,b=this.layers,moved=this.movedLayers();if(b.hidden||(!p&&!moved))return;
@@ -284,15 +285,19 @@ class CanvasSession {
     const width=Math.min(moved?.resized?moved.width:this.cm?276:(this.plugin.settings.layerWidth||300),Math.max(100,h.width-(min?min+8:16))),height=Math.min((moved?.resized?moved.height:b.getBoundingClientRect().height)||400,Math.max(80,h.height-16));
     const left=moved?Math.max(min,Math.min(moved.x,h.width-width)):Math.max(min||8,Math.min(p.x-h.left+14,h.width-width-8)),top=moved?Math.max(0,Math.min(moved.y,h.height-height)):Math.max(8,Math.min(p.y-h.top,h.height-height-32));
     const style={left:left+'px',top:top+'px',right:'auto',width:width+'px',height:moved?.resized?height+'px':'auto',maxHeight:Math.max(80,h.height-40)+'px',overflowY:'auto',zIndex:'1012'};for(const[k,v]of Object.entries(style))if(b.style[k]!==v)b.style[k]=v;}
-  openToolPanel(tool){this.selectTool(tool);this.plugin.settings.contextCollapsed=false;if('mdPanel'in this)this.mdPanel='brush';this.workspaceUI.applyLayout();this.applyMdLayout?.();this.plugin.saveData(this.plugin.settings);}
-  toggleBrushPie(){this.brushPie??=new (require('./pie-menu').PieMenu)(this.quickTools,'brush');this.brushPie.toggle();}
-  toggleEraserPie(){this.eraserPie??=new (require('./pie-menu').PieMenu)(this.quickTools,'eraser');this.eraserPie.toggle();}
+  openToolPanel(tool){this.selectTool(tool);this.plugin.settings.contextCollapsed=false;if('mdPanel'in this)this.mdPanel=tool==='shape'?'shape':'brush';this.workspaceUI.applyLayout();this.applyMdLayout?.();this.plugin.saveData(this.plugin.settings);}
+  toggleBrushPie(at){this.brushPie??=new (require('./brush-pie').BrushPie)(this,'brush');this.brushPie.toggle(at);}
+  toggleEraserPie(at){this.eraserPie??=new (require('./brush-pie').BrushPie)(this,'eraser');this.eraserPie.toggle(at);}
+  toggleShapePie(at){this.shapePie??=new (require('./shape-pie').ShapePie)(this);this.shapePie.toggle(at);}
+  toggleLayerPie(at){this.layerPie??=new (require('./layer-pie').LayerPie)(this);this.layerPie.toggle(at);}
+  // Markdown에는 패널마다 닫기 버튼이 따로 있다.
+  panelHeading(panel,title){const head=this.element('div','cdt-panel-heading',panel,title);if(!this.cm&&!this.host.classList.contains('mdt-host'))this.button(head,'x',title+' 패널 닫기',()=>this.workspaceUI.toggle('contextCollapsed')).classList.add('cdt-panel-close');return head;}
   toggleBrushDetails(){this.detailPie??=new (require('./brush-detail-pie').BrushDetailPie)(this);this.detailPie.toggle();}
   setMode(on) {
     this.commitSettingsSave();
     this.cursorInput?.reset();
     this.clearCtrlPick();
-    this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();
+    this.brushPie?.close();this.eraserPie?.close();this.shapePie?.close();this.layerPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();
     require('./navigation-shortcuts').reset(this);
     if(this.view.file!==this.file) {this.plugin.sync();return;}
     if (on && !this.ready) {new Notice(this.loadError || '그림 데이터를 준비하고 있습니다.');return;}
@@ -304,14 +309,14 @@ class CanvasSession {
     this.host.dispatchEvent(new this.win.CustomEvent('canvas-drawing-tool-bar:mode-change',{bubbles:true,detail:{drawing:on}}));
     this.plugin.keyboard?.update();this.visibility?.apply();this.refreshControls();if(on&&this.plugin.settings.colorCollapsed===false)this.colorUI?.open();this.scheduleRender();
   }
-  settle(blurText=true){this.commitSettingsSave();this.clearCtrlPick();this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();require('./navigation-shortcuts').reset(this);require('./layer-pick').clearHover(this);this.figures?.confirm();this.selection?.confirm(false);this.selection?.end();this.restoreCtrlObject();this.finishStroke();this.colorUI?.close();if(blurText)for(const n of this.canvas.nodes.values())if(n.isEditing)n.blur();}
+  settle(blurText=true){this.commitSettingsSave();this.clearCtrlPick();this.brushPie?.close();this.eraserPie?.close();this.shapePie?.close();this.layerPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();require('./navigation-shortcuts').reset(this);require('./layer-pick').clearHover(this);this.figures?.confirm();this.selection?.confirm(false);this.selection?.end();this.restoreCtrlObject();this.finishStroke();this.colorUI?.close();if(blurText)for(const n of this.canvas.nodes.values())if(n.isEditing)n.blur();}
   isActive() { return this.plugin.app.workspace.activeLeaf?.view===this.view; }
   keyDown(event,fromScope=false) {
     if(!fromScope&&this.plugin.keyboard?.handled.has(event))return;
     if(this.view.file!==this.file)return;
     if(this.isActive()&&event.key==='Escape'&&this.layerUI?.penDragCancel){this.layerUI.penDragCancel();event.preventDefault();event.stopImmediatePropagation();return;}
     if(this.isActive()&&require('./pie-input').picker(this,event))return;
-    if(this.isActive()&&(this.brushPie?.key(event)||this.detailPie?.key(event)||this.eraserPie?.key(event)))return;
+    if(this.isActive()&&(this.brushPie?.key(event)||this.detailPie?.key(event)||this.eraserPie?.key(event)||this.shapePie?.key(event)||this.layerPie?.key(event)))return;
     if(this.isActive()&&this.colorUI?.pie?.key(event))return;
     if(this.isActive()&&this.quickTools?.pie?.key(event))return;
     if (!this.isActive() || event.target.closest('input,textarea,select,[contenteditable=true],.modal')) return;
@@ -527,9 +532,11 @@ class CanvasSession {
   }
   drawPreview(canvas,p,globalCurve) {
     const settings={...this.plugin.settings,globalCurve:globalCurve||this.plugin.settings.globalCurve,inputMode:'automatic'},engine=new DrawingEngine(()=>this.doc.createElement('canvas'));
-    const points=Array.from({length:81},(_,i)=>{const t=i/80;return inputPoint(15+190*t,32-13*Math.sin(t*Math.PI*2),{pointerType:'pen',pressure:Math.sin(Math.PI*t),tiltX:20,tiltY:10},p,settings);});
-    engine.sync([{...p,id:'preview',tool:'brush',mix:false,size:4+Math.log2(1+p.size)*2.2,color:'#eee9f5',points}]);
-    const c=canvas.getContext('2d');c.clearRect(0,0,220,64);engine.render(c);
+    // 파이 메뉴의 큰 획은 줄여 보여도 끝 모양과 질감이 드러나게 굵기를 같게 그린다.
+    const large=canvas.width===440,[left,width,middle,wave,size]=large?[62,316,140,52,100]:[15,190,32,13,4+Math.log2(1+p.size)*2.2];
+    const points=Array.from({length:81},(_,i)=>{const t=i/80;return inputPoint(left+width*t,middle-wave*Math.sin(t*Math.PI*2),{pointerType:'pen',pressure:Math.sin(Math.PI*t),tiltX:20,tiltY:10},p,settings);});
+    engine.sync([{...p,id:'preview',tool:'brush',mix:false,size,color:'#eee9f5',points}]);
+    const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);engine.render(c);
   }
   render() {
     if(this.disposed || !this.record)return;
@@ -555,7 +562,7 @@ class CanvasSession {
     this.zoomExtension?.();
     for(const off of this.listeners)off();
     clearTimeout(this.layerTipTimer);this.layerTip?.remove();this.linePreview?.remove();this.visibility?.destroy();this.quickTools?.destroy();this.colorUI?.destroy();this.workspaceUI?.destroy();this.figures?.destroy();this.anchors?.destroy();this.brushUI.destroy();this.selection.destroy();this.paper.destroy();
-    this.brushPie?.close();this.eraserPie?.close();this.detailPie?.close();this.historyUI?.destroy();this.engine?.dispose?.();this.observer.disconnect();this.resize.disconnect();if(this.frame)this.win.cancelAnimationFrame(this.frame);
+    this.brushPie?.close();this.eraserPie?.close();this.shapePie?.close();this.layerPie?.close();this.detailPie?.close();this.historyUI?.destroy();this.engine?.dispose?.();this.observer.disconnect();this.resize.disconnect();if(this.frame)this.win.cancelAnimationFrame(this.frame);
     if(this.canvas.getData===this.wrappedGetData)this.canvas.getData=this.originalGetData;
     for(const el of [this.toolbar,this.raster,this.panel,this.layers,this.notice,this.colorPopup,this.cursor,this.mixHint])el.remove();
     this.host.classList.remove('cdt-drawing','cdt-editing','cdt-session');
