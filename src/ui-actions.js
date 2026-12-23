@@ -59,5 +59,6 @@ function handle(s,e){if(!s.drawing)return false;const key=keyOf(e);if(!key)retur
 function labels(s){for(const el of s.host.querySelectorAll('[data-cdt-action]')){const key=keyFor(s.plugin.settings,el.dataset.cdtAction);el.title=el.dataset.cdtActionName+(key?' ('+key+')':'');}hints(s);}
 // 이 버튼들은 단축키와 클릭의 동작이 달라 키가 여는 것을 따로 적는다.
 function hints(s){const q=s.plugin.settings;for(const [b,id,name]of [[s.brushButton,'panel:brush','브러시 도구'],[s.eraserButton,'panel:eraser','지우개 도구']]){b.title=name+' · '+keyHint(q,id,'파이 메뉴');b.setAttribute('aria-label',b.title);}
- for(const [b,pie,panel,name]of [[s.quickTools.button,'panel:pie','panel:quick','지정 도구'],[s.colorButton,'panel:colorPie','panel:color','색상']])b.title=name+' 파이 메뉴 · '+keyHint(q,pie,'파이 메뉴')+' · '+keyHint(q,panel,'패널');s.colorUI.hints();}
-module.exports={bind,install,check,handle,dialog,brush,labels};
+ for(const [b,pie,panel,name]of [[s.quickTools.button,'panel:pie','panel:quick','지정 도구'],[s.colorButton,'panel:colorPie','panel:color','색상']])b.title=name+' 파이 메뉴 · '+keyHint(q,pie,'파이 메뉴')+' · '+keyHint(q,panel,'패널');if(s.editButtons?.rectangle)selectionHint(s,s.editButtons.rectangle);s.colorUI.hints();}
+function selectionHint(s,b){b.title='선택 영역 · '+(s.tool==='lasso'?'올가미':'사각형')+' · '+keyHint(s.plugin.settings,'panel:selection','전환');}
+module.exports={bind,install,check,handle,dialog,brush,labels,selectionHint};
