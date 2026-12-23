@@ -272,7 +272,13 @@ class CanvasSession {
     this.retry.hidden=!!this.loadError;
   }
   toggleLayerPanel(){if(!this.drawing)return;const open=this.layers.hidden;this.plugin.settings.layersCollapsed=!open;if(this.cm)this.mdPanel=open?'layers':null;if(open){const h=this.host.getBoundingClientRect();this.layerPanelPoint=this.layerPointer||{x:h.left+h.width/2,y:h.top+40};}else this.layerPanelPoint=null;this.workspaceUI.applyLayout();this.applyMdLayout?.();this.positionLayers();this.plugin.saveData(this.plugin.settings);}
-  positionLayers(){if(this.layers.hidden||!this.layerPanelPoint)return;const h=this.host.getBoundingClientRect(),p=this.layerPanelPoint,b=this.layers;const width=Math.min(this.cm?276:(this.plugin.settings.layerWidth||300),Math.max(100,h.width-16)),height=Math.min(b.getBoundingClientRect().height||400,Math.max(80,h.height-16)),left=Math.max(8,Math.min(p.x-h.left+14,h.width-width-8)),top=Math.max(8,Math.min(p.y-h.top,h.height-height-32));const style={left:left+'px',top:top+'px',right:'auto',width:width+'px',maxHeight:Math.max(80,h.height-40)+'px',overflowY:'auto',zIndex:'1012'};for(const[k,v]of Object.entries(style))if(b.style[k]!==v)b.style[k]=v;}
+  movedLayers(){const p=this.plugin.settings.panelPositions?.layers;return p?.moved?p:null;}
+  positionLayers(){
+    const p=this.layerPanelPoint,b=this.layers,moved=this.movedLayers();if(b.hidden||(!p&&!moved))return;
+    const h=this.host.getBoundingClientRect();
+    const width=Math.min(moved?.resized?moved.width:this.cm?276:(this.plugin.settings.layerWidth||300),Math.max(100,h.width-16)),height=Math.min((moved?.resized?moved.height:b.getBoundingClientRect().height)||400,Math.max(80,h.height-16));
+    const left=moved?Math.max(0,Math.min(moved.x,h.width-width)):Math.max(8,Math.min(p.x-h.left+14,h.width-width-8)),top=moved?Math.max(0,Math.min(moved.y,h.height-height)):Math.max(8,Math.min(p.y-h.top,h.height-height-32));
+    const style={left:left+'px',top:top+'px',right:'auto',width:width+'px',height:moved?.resized?height+'px':'auto',maxHeight:Math.max(80,h.height-40)+'px',overflowY:'auto',zIndex:'1012'};for(const[k,v]of Object.entries(style))if(b.style[k]!==v)b.style[k]=v;}
   openToolPanel(tool){this.selectTool(tool);this.plugin.settings.contextCollapsed=false;if('mdPanel'in this)this.mdPanel='brush';this.workspaceUI.applyLayout();this.applyMdLayout?.();this.plugin.saveData(this.plugin.settings);}
   toggleBrushPie(){this.brushPie??=new (require('./pie-menu').PieMenu)(this.quickTools,'brush');this.brushPie.toggle();}
   toggleEraserPie(){this.eraserPie??=new (require('./pie-menu').PieMenu)(this.quickTools,'eraser');this.eraserPie.toggle();}
