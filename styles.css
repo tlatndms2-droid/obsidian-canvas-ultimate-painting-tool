@@ -97,7 +97,7 @@
 
 
 /* Transparent-ring designated tools, shared by Canvas and Markdown. */
-.cdt-panel.cdt-pie-overlay{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;z-index:10050;pointer-events:auto;overflow:hidden;touch-action:none;outline:none;}
+.cdt-panel.cdt-pie-overlay{position:fixed;inset:0;width:auto;height:auto;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;z-index:10050;pointer-events:auto;overflow:hidden;touch-action:none;outline:none;}
 .cdt-pie-disk{position:absolute;transform:translate(-50%,-50%);isolation:isolate;color:var(--text-normal);font-family:var(--font-interface);}
 .cdt-pie-orbit{position:absolute;inset:14%;border:1px dashed color-mix(in srgb,var(--text-muted) 35%,transparent);border-radius:50%;pointer-events:none;}
 .cdt-pie-item{position:absolute;transform:translate(-50%,-50%);width:calc(70px * var(--pie-scale));height:calc(70px * var(--pie-scale));min-width:0;min-height:0;padding:4px!important;border:1px solid color-mix(in srgb,var(--text-muted) 32%,transparent)!important;border-radius:50%!important;background:color-mix(in srgb,var(--background-primary) 76%,transparent)!important;box-shadow:0 1px 3px #00000008!important;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;cursor:pointer;}
