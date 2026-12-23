@@ -8,7 +8,7 @@ function setup(shortcuts){
  s.main=new El();s.main.dataset.colorSlot='main';s.transparent=new El();
  const box=new El();box.querySelectorAll=()=>[s.main];box.querySelector=()=>s.transparent;
  s.colorUI=Object.assign(Object.create(ColorUI.prototype),{s,box,hint:new El()});
- Object.assign(s,{brushButton:new El(),eraserButton:new El()});
+ Object.assign(s,{brushButton:new El(),eraserButton:new El(),colorButton:new El(),quickTools:{button:new El()}});
  return s;
 }
 test('브러시와 지우개 버튼 설명은 현재 키가 파이 메뉴를 연다고 알린다',()=>{

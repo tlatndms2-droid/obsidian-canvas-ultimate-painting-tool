@@ -333,13 +333,13 @@ class CanvasSession {
     if((event.ctrlKey||event.metaKey)&&event.code==='KeyZ'&&this.nativeDrawingUndoAt){event.preventDefault();event.stopImmediatePropagation();return;}
     if(!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey){const k=event.key.toUpperCase(),q=this.plugin.settings,keys=q.shortcuts;let handled=true;
       if(k===keys.drawing){if(!event.repeat)this.setMode(!this.drawing);}
-      else if(k===keys.color){if(!event.repeat)this.colorUI.toggle();}
+      else if(k===keys.color){if(!event.repeat)this.colorUI.togglePanel();}
       else if(k===keys.layers){if(!event.repeat)this.toggleLayerPanel();}
       else if(this.drawing&&k===keys.swap){if(!event.repeat)this.selectColorSlot(this.colorSettings().activeColor==='main'?'secondary':'main');}
       else if(this.drawing&&k===keys.transparent){if(!event.repeat){this.toggleTransparentColor();}}
       else if(this.drawing&&k===keys.mix){if(!event.repeat){const p=selected(q,'brush');p.mix=!p.mix;this.brushUI.save();if(this.tool==='brush')this.brushUI.render();}}
       else if(this.drawing&&k===keys.selection){if(!event.repeat){q.selectionMethod=['rectangle','lasso'].includes(this.tool)?(this.tool==='rectangle'?'lasso':'rectangle'):(q.selectionMethod||'rectangle');this.selectTool(q.selectionMethod);}}
-      else if(k===keys.quick){if(!event.repeat)this.quickTools.toggle();}
+      else if(k===keys.quick){if(!event.repeat)this.quickTools.togglePanel();}
       else if(this.drawing&&k===keys.shape)this.selectTool('shape');
       else if(this.drawing&&k===keys.move){if(!event.repeat&&!this.temporaryTool){this.temporaryTool=this.tool;this.selectTool('move-layer');}}
       else handled=false;if(handled){event.preventDefault();event.stopImmediatePropagation();return;}}
