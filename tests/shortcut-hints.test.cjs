@@ -20,7 +20,7 @@ test('브러시와 지우개 버튼 설명은 현재 키가 파이 메뉴를 연
 });
 test('선택 도구 버튼 설명은 방식과 현재 전환 키를 함께 알린다',()=>{
  const shortcuts={selection:'W'},s=setup(shortcuts),b=new El();s.editButtons={rectangle:b};
- s.panel=new El();s.tool='rectangle';s.refreshControls();assert.equal(b.title,'선택 영역 · 사각형 · W: 전환');
+ s.panel=new El();s.quickTools.render=()=>{};s.tool='rectangle';s.refreshControls();assert.equal(b.title,'선택 영역 · 사각형 · W: 전환');
  shortcuts.selection='F6';actions.labels(s);assert.equal(b.title,'선택 영역 · 사각형 · F6: 전환');
  shortcuts.selection='';s.tool='lasso';s.refreshControls();assert.equal(b.title,'선택 영역 · 올가미 · 전환: 지정 안 함');
 });
