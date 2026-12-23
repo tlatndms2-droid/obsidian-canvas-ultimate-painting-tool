@@ -18,8 +18,6 @@ class BrushPie extends WedgePie{
  items(){return Favorites.list(this.q,this.tool).map(p=>({id:p.id,name:p.name,short:this.tool==='eraser'?p.name.replace(/ 지우개$/,''):p.name,preset:p,draw:cell=>this.stroke(cell,p),context:e=>{this.close();this.s.quickTools.context('preset:'+p.id,e);}}));}
  // 목록에서 별을 끈 브러시를 쓰는 중이면 칸에는 없어도 가운데에 보인다.
  current(){return this.q.presets.find(p=>p.id===this.focused)||selected(this.q,this.tool);}
- stroke(parent,p){const c=this.s.element('canvas','cdt-wedge-stroke',parent);c.width=440;c.height=280;c.dataset.preset=p.id;this.paint(c,p);return c;}
- paint(c,p){this.s.paintPreview(c,p);const ctx=c.getContext('2d');ctx.globalCompositeOperation='source-in';ctx.fillStyle=this.root?.dataset.pieTheme==='dark'?'#eee9f5':'#22252b';ctx.fillRect(0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';}
  repaint(p){if(this.frame)return;this.frame=this.s.win.requestAnimationFrame(()=>{this.frame=null;if(!this.root)return;for(const c of this.disk.querySelectorAll('canvas'))if(c.dataset.preset===p.id)this.paint(c,p);});}
  entry(){return this.adding?null:super.entry();}
  highlight(id){if(!this.adding)super.highlight(id);}
