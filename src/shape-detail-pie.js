@@ -7,7 +7,7 @@ const {materialUI}=require('./shape-material');
 const categories=[['width','굵기','circle'],['opacity','불투명도','droplet'],['tip','끝 모양','pen-tool'],['density','농도','blend'],['spacing','간격','ellipsis'],['texture','질감','sparkles'],['color','색','palette'],['style','스타일','bookmark']];
 // 도형의 선 모양을 브러시 상세 설정과 같은 원형 메뉴에서 바꾼다.
 class ShapeDetailPie extends BrushDetailPie{
- constructor(s){super(s);this.tab='tip';this.pages=[];}
+ constructor(s){super(s);this.tab='tip';}
  get categories(){return categories;}
  get label(){return '선 모양 파이 메뉴';}
  get theme(){return 'tool';}
@@ -22,10 +22,6 @@ class ShapeDetailPie extends BrushDetailPie{
   return [middle,rect.left+size/2,rect.right-size/2].reduce((best,x)=>covered(x)<covered(best)?x:best);
  }
  load(){this.preset=this.s.plugin.settings.shapeStyle;this.ui=materialUI(this.s.figures);this.ui.modal=title=>this.page(title);}
- // 소재 목록·이름 입력·삭제 확인을 따로 창을 띄우지 않고 가운데에 보인다.
- page(title){const body=this.body,before=[...body.childNodes],name=this.title.textContent,contentEl=this.s.element('div','cdt-detail-page');body.replaceChildren(contentEl);this.title.textContent=title;
-  const page={contentEl,close:()=>{this.pages=this.pages.filter(p=>p!==page);if(contentEl.parentNode!==body)return;body.replaceChildren(...before);this.title.textContent=name;}};this.pages.push(page);return page;}
- show(tab){this.pages=[];super.show(tab);}
  paint(){this.s.paintPreview(this.preview,strokeStyle(this.preset));}
  makePreview(){const c=this.s.element('canvas','cdt-brush-preview',this.center);c.width=220;c.height=64;return c;}
  corners(){const s=this.s;s.button(this.disk,'arrow-left','도형 파이 메뉴로 돌아가기',e=>{e.stopPropagation();this.close();s.toggleShapePie(this.from);}).classList.add('cdt-detail-back');}
@@ -48,7 +44,6 @@ class ShapeDetailPie extends BrushDetailPie{
   u.btn(b,'＋ 현재 스타일 저장',()=>savePreset(s,'shape',current,prompt,refresh));
  }
  closes(e){const text=e.target.closest('input,textarea')&&e.target.type!=='range'&&e.target.type!=='checkbox';return !text&&!!keyOf(e)&&keyOf(e)===this.s.plugin.settings.shortcuts.shape;}
- key(e){if(this.root&&e.code==='Escape'&&this.pages.length){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)this.pages.at(-1).close();return true;}return super.key(e);}
  // 패널이 숨은 동안 바뀐 값을 패널에도 맞춘다.
  close(){const open=!!this.root;super.close();if(open){this.s.figures.panelRender();this.s.workspaceUI.applyLayout();}}
 }
