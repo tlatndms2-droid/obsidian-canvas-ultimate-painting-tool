@@ -3,6 +3,7 @@ const {Modal,Menu,Notice,setIcon}=require('obsidian');
 const {clone,linear,slopes,clamp,selected,preset}=require('./brush');
 const ToolList=require('./tool-list');
 const Defaults=require('./tool-defaults');
+const Favorites=require('./pie-favorites');
 const {MaterialUI}=require('./material-ui');
 const {shortcutDialog,keyHint}=require('./tool-shortcuts');
 const fields={tipScale:['끝 모양 배율',10,300,100],textureDensity:['종이 재질 농도',0,100,100],textureScale:['재질 확대율',10,300,100],textureAngle:['재질 회전각',-180,180,1],size:['브러시 크기',1,1000,1],opacity:['불투명도',0,100,100],density:['브러시 농도',0,100,100],hardness:['경도',0,100,100],roundness:['두께 / 원형도',5,100,100],angle:['각도',-180,180,1],spacing:['브러시 끝 간격',1,100,100],stabilization:['손떨림 보정',0,100,100],paintAmount:['물감량',0,100,100],colorStretch:['색 늘이기',0,100,100],particleSize:['입자 크기',5,100,100],particleCount:['입자 밀도',1,16,1],spread:['퍼짐 범위',0,200,100]};
@@ -19,18 +20,21 @@ class BrushUI {
  save(){this.s.settingsSavePending=false;this.plugin.saveData(this.plugin.settings);this.refresh();}
  refresh(){for(const s of this.plugin.sessions.values()){s.brushUI?.previewsRefresh();for(const el of s.doc.querySelectorAll('[data-cdt-field]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p&&el!==s.doc.activeElement)el.value=Math.round(p[el.dataset.cdtField]*fields[el.dataset.cdtField][3]);}}for(const el of this.s.doc.querySelectorAll('[data-cdt-check]')){const p=this.plugin.settings.presets.find(p=>p.id===el.dataset.preset);if(p)el.checked=p[el.dataset.cdtCheck];}this.s.updateCursor(this.s.lastPointer||{target:this.s.panel});}
  canvas(parent,p){const c=this.el('canvas','cdt-brush-preview',parent);c.width=220;c.height=64;this.previews.push({c,p});this.s.paintPreview(c,p);return c;}
+ star(parent,p){const s=this.s,star=this.el('span','cdt-pie-star',parent);star.tabIndex=0;star.setAttribute('role','button');setIcon(star,'star');
+  const on=Favorites.ids(this.plugin.settings,p.tool).includes(p.id);star.classList.toggle('is-on',on);star.setAttribute('aria-pressed',String(on));star.title=on?'파이 메뉴에서 빼기':'파이 메뉴에 넣기';star.setAttribute('aria-label',p.name+' '+star.title);
+  const toggle=e=>{e.preventDefault();e.stopPropagation();if(!Favorites.toggle(this.plugin.settings,p))return;for(const o of this.plugin.sessions.values())if(o.tool===p.tool)o.brushUI?.render();this.save();};star.onclick=toggle;star.onkeydown=e=>{if(['Enter','Space'].includes(e.code))toggle(e);};return star;}
  scrollSelected(){const list=this.s.panel.querySelector('.cdt-preset-list'),active=list?.querySelector('.is-active');if(active&&!this.s.panel.hidden)list.scrollTop=active.offsetTop-list.offsetTop;}
  previewsRefresh(){this.previews=this.previews.filter(x=>x.c.isConnected);for(const {c,p} of this.previews)this.s.paintPreview(c,p);}
  ensureRendered(){if(this.pendingRender&&this.s.drawing&&['brush','eraser'].includes(this.s.tool))this.render();}
  render(){
   this.s.commitSettingsSave();if(!this.s.drawing){this.pendingRender=true;return;}this.pendingRender=false;
   const panel=this.s.panel;panel.replaceChildren();this.previews=this.previews.filter(x=>!panel.contains(x.c)&&x.c.isConnected);
-  this.el('div','cdt-panel-heading',panel,this.s.tool==='eraser'?'지우개':'브러시');
+  this.s.panelHeading(panel,this.s.tool==='eraser'?'지우개':'브러시');const starred=Favorites.needed(this.plugin.settings,this.s.tool);if(starred)this.el('p','cdt-hint cdt-star-hint',panel,`별을 켠 ${Favorites.LIMIT}개가 파이 메뉴에 나옵니다.`);
   const all=this.plugin.settings.presets.filter(p=>p.tool===this.s.tool),pins=all.filter(p=>p.pinned);
   if(pins.length){const row=this.el('div','cdt-pins',panel);for(const p of pins)this.btn(row,'★ '+p.name,()=>this.choose(p));}
   const groups=[...new Set(all.map(p=>p.group||'기본'))];if(this.group!=='전체'&&!groups.includes(this.group))this.group='전체';if(groups.length>1){const select=this.el('select','cdt-group-filter',panel);select.setAttribute('aria-label','브러시 도구 그룹');for(const name of ['전체',...groups]){const o=this.el('option','',select,name);o.value=name;}select.value=this.group;select.onchange=()=>{this.group=select.value;this.render();};}
   const list=this.el('div','cdt-preset-list',panel);
-  for(const p of all.filter(p=>!this.group||this.group==='전체'||(p.group||'기본')===this.group)){const b=this.el('button','cdt-preset'+(p===this.p?' is-active':''),list);b.setAttribute('aria-label',p.name+' 프리셋');b.setAttribute('aria-pressed',String(p===this.p));ToolList.badge(this.s,b,'preset:'+p.id);ToolList.draggable(this.s,b,p.id,()=>this.plugin.settings.presets.map(p=>p.id),ids=>{const all=this.plugin.settings.presets;this.plugin.settings.presets=ids.map(id=>all.find(p=>p.id===id));this.save();},()=>this.render());this.canvas(b,p);this.el('span','cdt-preset-name',b,p.name);b.onclick=()=>this.choose(p);b.oncontextmenu=e=>{e.preventDefault();this.menu(p,e);};}
+  for(const p of all.filter(p=>!this.group||this.group==='전체'||(p.group||'기본')===this.group)){const b=this.el('button','cdt-preset'+(p===this.p?' is-active':''),list);b.setAttribute('aria-label',p.name+' 프리셋');b.setAttribute('aria-pressed',String(p===this.p));ToolList.badge(this.s,b,'preset:'+p.id);ToolList.draggable(this.s,b,p.id,()=>this.plugin.settings.presets.map(p=>p.id),ids=>{const all=this.plugin.settings.presets;this.plugin.settings.presets=ids.map(id=>all.find(p=>p.id===id));this.save();},()=>this.render());this.canvas(b,p);this.el('span','cdt-preset-name',b,p.name);if(starred)this.star(b,p);b.onclick=()=>this.choose(p);b.oncontextmenu=e=>{e.preventDefault();this.menu(p,e);};}
   const active=list.querySelector('.is-active');if(active)list.scrollTop=active.offsetTop-list.offsetTop;
   const actions=this.el('div','cdt-row-actions',panel);this.btn(actions,'＋ 새 프리셋',()=>this.nameDialog('새 프리셋','새 브러시',name=>{const p=preset(crypto.randomUUID(),name,this.s.tool);p.defaults=clone(Object.fromEntries(Object.entries(p).filter(([k])=>!['id','name','tool','pinned','shortcut','defaults'].includes(k))));this.plugin.settings.presets.push(p);this.choose(p);}));this.icon(actions,'ellipsis','프리셋 메뉴',e=>this.menu(this.p,e));
   require('./panel-layout').split(this.s,panel,list,this.s.tool);this.properties(panel);this.s.quickTools?.render();
@@ -118,4 +122,4 @@ class BrushUI {
 }
 function shortcutKey(e){return require('./keyboard-keys').keyOf(e);}
 
-module.exports={BrushUI,shortcutKey};
+module.exports={BrushUI,shortcutKey,fields};
