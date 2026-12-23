@@ -32,7 +32,9 @@ module.exports = class CanvasDrawingPlugin extends Plugin {
     this.spaces=new (require('./drawing-spaces').DrawingSpaces)(this);await this.spaces.load();
     for(const event of ['ultimate-canvas-toolkit:space-will-change','ultimate-canvas-toolkit:space-changed'])this.registerEvent(this.app.workspace.on(event,context=>{const s=[...this.sessions.values()].find(s=>s.view===context.view);if(s){if(event.endsWith('will-change'))this.spaces.prepare(s);else this.spaces.sync(s);}}));
     this.reopenCache=new (require('./render-history').RenderHistory)();this.sessions = new Map();this.keyboard=new (require('./drawing-keyboard').DrawingKeyboard)(this);
-    this.settings = {size:12, color:'#b6a0e2', opacity:1, density:1, hardness:1, mix:false, paintAmount:.5, colorStretch:.5, eraserSize:32, ...unpackMaterials(await this.loadData() || {})};
+    const stored=await this.loadData();
+    this.settings = {size:12, color:'#b6a0e2', opacity:1, density:1, hardness:1, mix:false, paintAmount:.5, colorStretch:.5, eraserSize:32, ...unpackMaterials(stored || {})};
+    if(!Object.keys(stored||{}).length)require('./first-guide').start(this.settings);
     const detailKeysChanged=!this.settings.brushDetailsKeysVersion||this.settings.workspaces?.some(w=>w.state&&!w.state.brushDetailsKeysVersion);upgrade(this.settings);upgradeWorkspaces(this.settings);if(detailKeysChanged)await this.saveData(this.settings);require('./navigation-shortcuts').ensure(this.settings);this.settings.historyLimit=Number.isSafeInteger(this.settings.historyLimit)&&this.settings.historyLimit>0?this.settings.historyLimit:50;this.addSettingTab(new HistorySettings(this.app,this));
     if(require('./pie-settings').upgrade(this.settings))await this.saveData(this.settings);
     const installedDefaults=require('./default-brushes').install(this.settings);
@@ -307,7 +309,7 @@ class CanvasSession {
     this.toggle.title=on?'Drawing 툴바 끄기':'Drawing 툴바 켜기'; this.toggle.setAttribute('aria-label',this.toggle.title);
     this.host.classList.toggle('cdt-drawing',on);
     this.host.dispatchEvent(new this.win.CustomEvent('canvas-drawing-tool-bar:mode-change',{bubbles:true,detail:{drawing:on}}));
-    this.plugin.keyboard?.update();this.visibility?.apply();this.refreshControls();if(on&&this.plugin.settings.colorCollapsed===false)this.colorUI?.open();this.scheduleRender();
+    this.plugin.keyboard?.update();this.visibility?.apply();this.refreshControls();if(on&&this.plugin.settings.colorCollapsed===false)this.colorUI?.open();if(on)require('./first-guide').show(this);else require('./first-guide').hide(this);this.scheduleRender();
   }
   settle(blurText=true){this.commitSettingsSave();this.clearCtrlPick();this.brushPie?.close();this.eraserPie?.close();this.shapePie?.close();this.layerPie?.close();this.detailPie?.close();this.quickTools?.pie?.close();require('./navigation-shortcuts').reset(this);require('./layer-pick').clearHover(this);this.figures?.confirm();this.selection?.confirm(false);this.selection?.end();this.restoreCtrlObject();this.finishStroke();this.colorUI?.close();if(blurText)for(const n of this.canvas.nodes.values())if(n.isEditing)n.blur();}
   isActive() { return this.plugin.app.workspace.activeLeaf?.view===this.view; }
