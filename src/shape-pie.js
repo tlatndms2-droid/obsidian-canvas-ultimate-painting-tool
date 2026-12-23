@@ -1,5 +1,6 @@
 'use strict';
 const Shapes=require('./shape-tools');
+const {keyOf}=require('./keyboard-keys');
 const {WedgePie}=require('./wedge-pie');
 const kinds=['line','rectangle','ellipse','arrow-angle','arrow-curve'];
 class ShapePie extends WedgePie{
@@ -7,6 +8,7 @@ class ShapePie extends WedgePie{
  get q(){return this.s.plugin.settings;}
  get style(){return require('./shape-material').ensure(this.q.shapeStyle);}
  toolbarButton(){return this.s.editButtons.shape;}
+ closes(e){const key=keyOf(e);return !!key&&key===this.q.shortcuts.shape;}
  initial(){Shapes.ensure(this.q);return kinds.includes(this.q.selectedShape)?this.q.selectedShape:kinds.includes(this.q.shapeStyle.kind)?this.q.shapeStyle.kind:kinds[0];}
  items(){const tools=Shapes.ensure(this.q);
   return [...kinds.map(kind=>{const tool=tools.find(t=>t.id===kind);return {id:kind,name:tool?.name||Shapes.names[kind],kind,draw:cell=>this.shape(cell,kind),context:tool&&(e=>{this.close();this.s.quickTools.context('shape:'+kind,e);})};}),

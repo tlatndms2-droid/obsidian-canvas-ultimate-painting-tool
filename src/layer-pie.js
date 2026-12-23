@@ -1,4 +1,5 @@
 'use strict';
+const {keyOf}=require('./keyboard-keys');
 const {WedgePie}=require('./wedge-pie');
 // 패널에 보이는 순서대로 그릴 수 있는 레이어만 늘어놓는다. 접힌 그룹 안의 레이어도 옮겨 갈 수 있다.
 function order(data){const walk=parent=>data.layers.filter(l=>l.parent===parent).flatMap(l=>l.type==='group'?[l,...walk(l.id)]:[l]);return walk(null);}
@@ -7,6 +8,7 @@ class LayerPie extends WedgePie{
  constructor(s){super(s,{label:'레이어 파이 메뉴',theme:'tool',link:''});}
  get d(){return this.s.record.data;}
  toolbarButton(){return this.s.layerToggle;}
+ closes(e){const key=keyOf(e);return !!key&&key===this.s.plugin.settings.shortcuts.layers;}
  initial(){return null;}
  items(){const s=this.s,ui=s.layerUI,l=ui.current,run=id=>()=>s.uiActions.get('action:'+id)?.run(),item=(id,name,icon,action,extra={})=>({id,name,run:action,draw:cell=>this.icon(cell,icon),...extra});
   const up=neighbor(this.d,-1),down=neighbor(this.d,1),linked=!!s.anchors?.linked();

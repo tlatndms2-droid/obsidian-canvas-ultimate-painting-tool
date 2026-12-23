@@ -7,7 +7,6 @@ class ToolShift {
  if(entry&&!Object.values(q.shortcuts).includes(key))run=()=>s.quickTools.choose(entry.id);
  else if(key===q.shortcuts.brush||key===q.shortcuts.eraser)run=()=>s.selectTool(key===q.shortcuts.brush?'brush':'eraser');
  else if(key===q.shortcuts.move)run=()=>s.selectTool('move-layer');
- else if(key===q.shortcuts.shape)run=()=>s.selectTool('shape');
  else if(key===q.shortcuts.selection)run=()=>{q.selectionMethod=s.tool==='rectangle'?'lasso':s.tool==='lasso'?'rectangle':q.selectionMethod; s.selectTool(q.selectionMethod);};
  if(!run)return false;e.preventDefault();e.stopImmediatePropagation();if(e.repeat||this.held)return true;
  this.held={temporary:key===q.shortcuts.move,code:e.code,time:Date.now(),tool:s.tool,brush:q.selectedBrush,eraser:q.selectedEraser,shape:q.shapeStyle.kind,shapeId:q.selectedShape,shapeStyle:{...q.shapeStyle},quick:s.quickTools.opened};run();this.held.time=Date.now();return true;}
