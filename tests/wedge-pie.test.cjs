@@ -32,7 +32,7 @@ function setup(prototype=CanvasSession.prototype){
  s.element=(tag,cls,parent,text)=>new Dom(tag,cls,parent,text);
  s.button=(parent,icon,label,action)=>{const b=new Dom('button','cdt-icon',parent);b.setAttribute('aria-label',label);b.icon=icon;b.onclick=action;b.click=action;return b;};
  for(const name of ['brushButton','eraserButton','layerToggle','panel','layers'])s[name]=new Dom();s.editButtons={shape:new Dom()};
- s.figures={panel:new Dom(),deferSave(){},panelRender(){},confirm(){}};s.selection={};s.workspaceUI={applyLayout:()=>calls.push('배치 복구')};s.colorUI={toggle:()=>calls.push('색상')};
+ s.figures={panel:new Dom(),deferSave(){},syncPending(){},panelRender(){},confirm(){}};s.selection={};s.workspaceUI={applyLayout:()=>calls.push('배치 복구')};s.colorUI={toggle:()=>calls.push('색상')};
  s.brushUI={choose:p=>{q[p.tool==='eraser'?'selectedEraser':'selectedBrush']=p.id;s.tool=p.tool;},refresh(){}};
  s.quickTools={panel:new Dom(),close(){},choose:id=>s.brushUI.choose(q.presets.find(p=>'preset:'+p.id===id))};
  s.paintPreview=(c,p)=>calls.push('획:'+p.id);s.deferSettingsSave=()=>calls.push('저장 예약');s.commitSettingsSave=()=>{};
@@ -100,11 +100,12 @@ test('아래 막대는 다른 메뉴, 실행 취소, 전체 목록으로 이어�
 test('메뉴가 떠 있는 동안 패널을 숨기고 닫으면 배치를 되돌린다',()=>{
  const {s,calls}=setup(),pie=new BrushPie(s,'brush');pie.toggle();assert.equal(s.panel.hidden,true);assert.equal(s.layers.hidden,true);calls.length=0;pie.toggle();assert.equal(pie.root,null);assert.ok(calls.includes('배치 복구'));
 });
-test('도형 메뉴: 도형은 고르고 닫히고, 굵기와 불투명도는 가운데에서 바꾸고, 선 모양은 패널을 연다',()=>{
+test('도형 메뉴: 도형은 고르고 닫히고, 굵기와 불투명도는 가운데에서 바꾸고, 선 모양은 안쪽 메뉴를, 아래 막대는 패널을 연다',()=>{
  const {s,q,calls}=setup(),pie=new ShapePie(s);pie.open();assert.deepEqual(wedges(pie),['line','rectangle','ellipse','arrow-angle','arrow-curve','width','opacity','material']);
  press(pie.wedges[5]);assert.ok(pie.root);let range=pie.hub.querySelector('input');range.value='21';range.oninput();assert.equal(q.shapeStyle.width,21);assert.equal(s.tool,'shape');
  press(pie.wedges[6]);range=pie.hub.querySelector('input');range.value='35';range.oninput();assert.equal(q.shapeStyle.opacity,.35);assert.ok(pie.root);
- press(pie.wedges[7]);assert.equal(pie.root,null);assert.equal(calls.at(-1),'목록:shape');
+ s.openShapeDetails=()=>calls.push('선 모양');press(pie.wedges[7]);assert.equal(pie.root,null);assert.equal(calls.at(-1),'선 모양');
+ pie.open();press(button(pie.foot,'도형 전체 설정'));assert.equal(pie.root,null);assert.equal(calls.at(-1),'목록:shape');
  pie.open();press(pie.wedges[2]);assert.equal(q.selectedShape,'ellipse');assert.equal(pie.root,null);
 });
 function layers(s){

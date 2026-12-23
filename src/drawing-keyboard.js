@@ -12,7 +12,7 @@ class DrawingKeyboard{
  if(require('./pie-input').picker(s,e))return false;
  // A popup owns its close shortcut even while its number/HEX field has focus.
  // Other dialogs retain the existing input and shortcut-capture protection.
- for(const pie of [s.detailPie,s.brushPie,s.eraserPie,s.shapePie,s.layerPie,s.quickTools?.pie,s.colorUI?.pie]){
+ for(const pie of [s.detailPie,s.brushPie,s.eraserPie,s.shapePie,s.shapeDetailPie,s.layerPie,s.quickTools?.pie,s.colorUI?.pie]){
   if(pie?.root?.contains(e.target)&&pie.key(e))return false;
  }
  if(s.cm&&mdUndo(s,e))return false;
