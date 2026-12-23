@@ -100,7 +100,7 @@ class MarkdownSession extends CanvasSession {
   hide(this.zoomReset,!this.drawing);
   hide(this.figures.panel,pie||!(this.drawing&&this.mdPanel==='shape'&&this.tool==='shape'));hide(this.layers,pie||!(this.drawing&&this.mdPanel==='layers'));
   if(this.quickTools.opened)hide(this.quickTools.panel,pie||!this.drawing);
-  for(const panel of [this.panel,this.figures.panel,this.layers,this.quickTools.panel]){if(panel===this.layers&&this.layerPanelPoint&&!panel.hidden)continue;style(panel,{left:'58px',right:'auto',top:'58px',width:Math.min(276,Math.max(140,width-72))+'px',maxHeight:Math.max(120,height-75)+'px',height:'auto'});}
+  for(const panel of [this.panel,this.figures.panel,this.layers,this.quickTools.panel]){if(panel===this.layers&&(this.layerPanelPoint||this.movedLayers())&&!panel.hidden)continue;style(panel,{left:'58px',right:'auto',top:'58px',width:Math.min(276,Math.max(140,width-72))+'px',maxHeight:Math.max(120,height-75)+'px',height:'auto'});}
   this.positionLayers?.();
   if(pie)for(const panel of [this.panel,this.figures.panel,this.layers,this.quickTools.panel])hide(panel,true);
   for(const b of this.host.querySelectorAll('.mdt-panel-close')){const panel=b.dataset.closePanel==='brush'?this.panel:this.figures.panel;hide(b,panel.hidden);style(b,{left:(58+Math.min(276,Math.max(140,width-72))-28)+'px',top:'62px'});}
