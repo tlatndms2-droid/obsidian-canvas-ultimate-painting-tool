@@ -46,6 +46,9 @@ test('선 모양은 도형 메뉴에서 안쪽 메뉴로 열리고 돌아가는 
  assert.equal(pie.root,null);assert.ok(s.shapeDetailPie.root);assert.deepEqual(s.shapeDetailPie.buttons.map(b=>b.getAttribute('aria-label')),['굵기','불투명도','끝 모양','농도','간격','질감','색','스타일'].map(n=>n+' 설정'));
  press(labelled(s.shapeDetailPie.root,'도형 파이 메뉴로 돌아가기'));assert.equal(s.shapeDetailPie.root,null);assert.ok(pie.root);
 });
+test('Markdown에서는 메뉴가 뜬 뒤 배치를 다시 맞춰 패널의 닫기 버튼이 남지 않는다',()=>{
+ const {s,open}=setup();let shown=null;s.applyMdLayout=()=>{shown=!!s.shapeDetailPie?.root;};open('tip');assert.equal(shown,true);
+});
 test('도형 키는 선 모양 메뉴를 닫지만 HEX를 적는 중에는 닫지 않는다',()=>{
  const {s,open}=setup(),pie=open('color');const hex=labelled(pie.root,'도형 색 HEX');
  assert.equal(pie.key(key('KeyA','a',{target:hex})),false);assert.ok(pie.root);

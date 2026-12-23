@@ -12,7 +12,7 @@ class ShapeDetailPie extends BrushDetailPie{
  get label(){return '선 모양 파이 메뉴';}
  get theme(){return 'tool';}
  get name(){const q=this.s.plugin.settings;return require('./shape-tools').ensure(q).find(t=>t.id===q.selectedShape)?.name||'도형';}
- open(from,tab){this.from=from;if(tab)this.tab=tab;super.open();}
+ open(from,tab){this.from=from;if(tab)this.tab=tab;super.open();if(this.root)this.s.applyMdLayout?.();}
  // 그리던 도형에 바꾼 값을 바로 보여 주므로, 확정 전 도형이 있어도 연다.
  available(){const s=this.s;return s.ready&&!s.active&&!s.figures.drag&&!s.selection.drag;}
  prepare(){if(this.s.tool!=='shape')this.s.selectTool('shape');this.load();}
