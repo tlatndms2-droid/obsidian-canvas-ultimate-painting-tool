@@ -4,7 +4,7 @@ const {clone,linear,slopes,clamp,selected,preset}=require('./brush');
 const ToolList=require('./tool-list');
 const Defaults=require('./tool-defaults');
 const {MaterialUI}=require('./material-ui');
-const {shortcutDialog}=require('./tool-shortcuts');
+const {shortcutDialog,keyHint}=require('./tool-shortcuts');
 const fields={tipScale:['끝 모양 배율',10,300,100],textureDensity:['종이 재질 농도',0,100,100],textureScale:['재질 확대율',10,300,100],textureAngle:['재질 회전각',-180,180,1],size:['브러시 크기',1,1000,1],opacity:['불투명도',0,100,100],density:['브러시 농도',0,100,100],hardness:['경도',0,100,100],roundness:['두께 / 원형도',5,100,100],angle:['각도',-180,180,1],spacing:['브러시 끝 간격',1,100,100],stabilization:['손떨림 보정',0,100,100],paintAmount:['물감량',0,100,100],colorStretch:['색 늘이기',0,100,100],particleSize:['입자 크기',5,100,100],particleCount:['입자 밀도',1,16,1],spread:['퍼짐 범위',0,200,100]};
 const tabs=[['size','브러시 크기'],['ink','잉크'],['mix','색 혼합'],['tip','브러시 끝'],['stroke','스트로크'],['stabilization','손떨림 보정'],['texture','종이 재질'],['scatter','분사 / 산포'],['dynamics','입력 반응']];
 class BrushUI {
@@ -40,7 +40,7 @@ class BrushUI {
   const quick=this.el('div','cdt-quick',panel);for(const key of this.quick){if(fields[key])this.field(quick,key);else if(['mix','texture','textureEachPlot','flipX','flipY'].includes(key))this.exposedCheck(quick,{mix:'바탕색 혼합',texture:'종이 재질 사용',textureEachPlot:'점별로 적용',flipX:'좌우 반전',flipY:'상하 반전'}[key],key);}
   this.icon(panel,'rotate-ccw','도구 기본값 복원',()=>this.resetDefaults(this.p));
   require('./ui-actions').bind(this.s,this.btn(panel,'브러시 상세 설정',()=>this.details()),'action:brush-details','브러시 상세 설정',()=>require('./ui-actions').dialog(this.s,'보조 도구 상세',()=>this.details()));require('./ui-actions').bind(this.s,this.btn(panel,'펜 / 커서 설정',()=>this.device()),'action:device','펜 / 커서 설정',()=>require('./ui-actions').dialog(this.s,'펜 / 커서 설정',()=>this.device()));this.btn(panel,'ABR 가져오기',()=>this.materials.abr());
-  this.el('p','cdt-hint',panel,'B / E: 도구 · Z: 색 전환 · X: 혼합 · C: 투명색\nCtrl + Alt + 좌우 드래그: 크기\nCtrl + 펜 보조 버튼 + 좌우 드래그: 확대 / 축소\n'+(this.plugin.settings.shortcuts.canvasPan||'미지정')+': 이동 · Ctrl + Z: 실행 취소');
+  const hint=(id,name)=>keyHint(this.plugin.settings,'panel:'+id,name);this.el('p','cdt-hint',panel,hint('brush','브러시 파이 메뉴')+' · '+hint('eraser','지우개 파이 메뉴')+'\n'+hint('swap','색 전환')+' · '+hint('mix','혼합')+' · '+hint('transparent','투명색')+'\nCtrl + Alt + 좌우 드래그: 크기\nCtrl + 펜 보조 버튼 + 좌우 드래그: 확대 / 축소\n'+hint('canvasPan','이동')+' · Ctrl + Z: 실행 취소');
  }
  choose(p){if(!this.s.quickTools?.selecting)this.s.quickTools?.close();this.s.finishStroke();this.s.figures.confirm();this.s.selection.confirm(true);this.plugin.settings[p.tool==='eraser'?'selectedEraser':'selectedBrush']=p.id;this.s.tool=p.tool;this.s.workspaceUI?.remember();this.render();this.s.refreshControls();for(const s of this.plugin.sessions.values())if(s!==this.s&&s.tool===p.tool)s.brushUI.render();this.save();}
  field(parent,key,eyes=false){
