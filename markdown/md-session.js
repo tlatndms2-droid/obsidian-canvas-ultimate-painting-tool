@@ -26,7 +26,7 @@ class MarkdownSession extends CanvasSession {
   this.visibility=new (require('./md-visibility').MdVisibility)(this);
   this.destroyZoom=require('./md-zoom').installZoom(this);
   this.layerToggle=this.button(this.tools,'layers','MD 레이어 패널',()=>this.openMdPanel('layers'));
-  this.colorButton=this.button(this.tools,'palette','MD 색상 패널',()=>{this.mdPanel=null;this.colorUI.toggle();this.applyMdLayout();});
+  this.colorButton=this.button(this.tools,'palette','MD 색상 파이 메뉴',()=>{this.mdPanel=null;this.colorUI.toggle();this.applyMdLayout();});
   this.undoButton=this.button(this.tools,'undo-2','MD 필기 실행 취소',()=>this.undoDrawing());
   this.redoButton=this.button(this.tools,'redo-2','MD 필기 다시 실행',()=>this.undoDrawing(true));
   const oldSelect=this.selectTool.bind(this);
@@ -39,6 +39,11 @@ class MarkdownSession extends CanvasSession {
   this.installClose(this.panel,'브러시 설정 닫기');
   this.installClose(this.figures.panel,'도형 설정 닫기');
   this.navigator=new (require('./md-navigator').MdNavigator)(this);
+  // MD에서는 색상·지정 도구·도구 설정 패널이 같은 자리에 뜨므로 하나만 남긴다.
+  const colorPanel=this.colorUI.togglePanel.bind(this.colorUI),quickPanel=this.quickTools.togglePanel.bind(this.quickTools);
+  this.colorUI.togglePanel=()=>{this.mdPanel=null;this.quickTools.close();colorPanel();this.applyMdLayout();};
+  this.quickTools.togglePanel=()=>{this.mdPanel=null;this.colorUI.close();quickPanel();this.applyMdLayout();};
+  this.refreshActionLabels();
   this.applyMdLayout();
  }
  installClose(panel,label){const close=this.button(this.mdUi,'x',label,()=>{this.mdPanel=null;this.applyMdLayout();this.host.focus({preventScroll:true});});close.classList.add('mdt-panel-close');close.dataset.closePanel=panel===this.panel?'brush':'shape';}
@@ -82,7 +87,7 @@ class MarkdownSession extends CanvasSession {
  }
  toggleInput(){if(this.active||this.figures.pending||this.selection.drag){new Notice('현재 획이나 도형을 마친 뒤 전환하세요.');return;}this.setMode(!this.drawing);}
  setMode(on){const was=this.drawing;super.setMode(on);if(this.ready&&this.mdZoom&&this.drawing!==was)this.switchMdViewport(this.drawing);this.mdPanel=null;this.applyMdLayout();if(!this.ready)return;if(this.drawing)this.host.focus({preventScroll:true});else this.view.editor.cm.focus();}
- openMdPanel(which){this.mdPanel=this.mdPanel===which?null:which;this.colorUI.close();this.applyMdLayout();}
+ openMdPanel(which){this.mdPanel=this.mdPanel===which?null:which;this.colorUI.close();this.quickTools.close();this.applyMdLayout();}
  applyMdLayout(renderOnly=false){
   if(!this.host.classList.contains('mdt-host'))return;
   // Read geometry before writes; drawing and panning do not change panel layout.

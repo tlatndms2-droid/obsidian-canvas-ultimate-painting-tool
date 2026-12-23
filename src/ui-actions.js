@@ -16,13 +16,13 @@ function install(s){s.refreshActionLabels=()=>labels(s);
  [s.editButtons.rectangle,'panel:selection','선택 방식 전환',()=>{q.selectionMethod=s.tool==='rectangle'?'lasso':s.tool==='lasso'?'rectangle':q.selectionMethod;s.selectTool(q.selectionMethod)}],
  [s.editButtons['move-layer'],'tool:move-layer','오브젝트 도구',()=>s.selectTool('move-layer')],
  [s.paperButton,'action:paper','배경 용지 설정',()=>{if(s.paper.modal?.modalEl.isConnected)s.paper.modal.close();else s.paper.open()}],
- [s.quickTools.button,'panel:quick','지정 도구 모음',()=>s.quickTools.toggle()],
+ [s.quickTools.button,'panel:quick','지정 도구 모음',()=>s.quickTools.togglePanel()],
  [s.layers,'panel:layers','레이어 패널',()=>togglePanel(s.layers,'layersCollapsed')],
  [s.layerToggle,'panel:layers','레이어 패널',()=>s.toggleLayerPanel()],
- [s.colorPopup,'panel:color','색상 패널',()=>s.colorUI.toggle()],
+ [s.colorPopup,'panel:color','색상 패널',()=>s.colorUI.togglePanel()],
  [s.panel,'action:context','도구 속성 패널',()=>togglePanel(s.panel,'contextCollapsed')],
  [s.figures.panel,'action:context','도구 속성 패널',()=>togglePanel(s.panel,'contextCollapsed')],
- [s.quickTools.panel,'panel:quick','지정 도구 모음',()=>s.quickTools.toggle()]
+ [s.quickTools.panel,'panel:quick','지정 도구 모음',()=>s.quickTools.togglePanel()]
  ])bind(s,el,id,name,run);
  bind(s,null,'action:brush-details','브러시 상세 설정',()=>dialog(s,'보조 도구 상세',()=>s.brushUI.details()));
  bind(s,null,'action:device','펜 / 커서 설정',()=>dialog(s,'펜 / 커서 설정',()=>s.brushUI.device()));
@@ -58,5 +58,6 @@ function handle(s,e){if(!s.drawing)return false;const key=keyOf(e);if(!key)retur
 }
 function labels(s){for(const el of s.host.querySelectorAll('[data-cdt-action]')){const key=keyFor(s.plugin.settings,el.dataset.cdtAction);el.title=el.dataset.cdtActionName+(key?' ('+key+')':'');}hints(s);}
 // 이 버튼들은 단축키와 클릭의 동작이 달라 키가 여는 것을 따로 적는다.
-function hints(s){const q=s.plugin.settings;for(const [b,id,name]of [[s.brushButton,'panel:brush','브러시 도구'],[s.eraserButton,'panel:eraser','지우개 도구']]){b.title=name+' · '+keyHint(q,id,'파이 메뉴');b.setAttribute('aria-label',b.title);}s.colorUI.hints();}
+function hints(s){const q=s.plugin.settings;for(const [b,id,name]of [[s.brushButton,'panel:brush','브러시 도구'],[s.eraserButton,'panel:eraser','지우개 도구']]){b.title=name+' · '+keyHint(q,id,'파이 메뉴');b.setAttribute('aria-label',b.title);}
+ for(const [b,pie,panel,name]of [[s.quickTools.button,'panel:pie','panel:quick','지정 도구'],[s.colorButton,'panel:colorPie','panel:color','색상']])b.title=name+' 파이 메뉴 · '+keyHint(q,pie,'파이 메뉴')+' · '+keyHint(q,panel,'패널');s.colorUI.hints();}
 module.exports={bind,install,check,handle,dialog,brush,labels};
