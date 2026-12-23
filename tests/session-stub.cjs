@@ -4,7 +4,7 @@ const Module=require('node:module');
 const notices=[],icons=new Map();
 class Base{constructor(...args){this.args=args;}}
 class Notice{constructor(message){notices.push(message);}}
-const obsidian={Plugin:Base,Modal:Base,Menu:Base,Setting:Base,PluginSettingTab:Base,Notice,setIcon(){},addIcon:(id,svg)=>icons.set(id,svg)};
+const obsidian={Plugin:Base,Modal:Base,Menu:Base,Setting:Base,PluginSettingTab:Base,Notice,setIcon:(el,name)=>{el.icon=name;},addIcon:(id,svg)=>icons.set(id,svg)};
 const electron={clipboard:{readImage:()=>({isEmpty:()=>true})}};
 const stubs={obsidian,electron,'@codemirror/view':{ViewPlugin:{fromClass:v=>v}}};
 const load=Module._load;
@@ -43,7 +43,7 @@ function session(prototype,settings={}){
  const saves=[];
  Object.assign(s,{host:new El(),doc:new El(),win:Object.assign(new El(),{ResizeObserver:Observer,MutationObserver:Observer}),listeners:[],uiActions:new Map(),drawing:true,ready:true,tool:'brush',saves});
  s.element=(tag,cls,parent,text)=>new El(tag,cls,parent,text);
- s.button=(parent,icon,label,action)=>{const b=new El('button','cdt-icon',parent);b.setAttribute('aria-label',label);b.title=label;b.addEventListener('click',action);return b;};
+ s.button=(parent,icon,label,action)=>{const b=new El('button','cdt-icon',parent);b.setAttribute('aria-label',label);b.title=label;b.icon=icon;b.addEventListener('click',action);return b;};
  s.listen=(target,type,fn)=>target.addEventListener(type,fn);
  s.plugin={settings,sessions:new Map([['leaf',s]]),saveData:q=>{saves.push(JSON.parse(JSON.stringify(q)));return Promise.resolve();}};
  return s;
