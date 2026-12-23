@@ -18,6 +18,7 @@ function install(s){s.refreshActionLabels=()=>labels(s);
  [s.paperButton,'action:paper','배경 용지 설정',()=>{if(s.paper.modal?.modalEl.isConnected)s.paper.modal.close();else s.paper.open()}],
  [s.quickTools.button,'panel:quick','지정 도구 모음',()=>s.quickTools.toggle()],
  [s.layers,'panel:layers','레이어 패널',()=>togglePanel(s.layers,'layersCollapsed')],
+ [s.layerToggle,'panel:layers','레이어 패널',()=>s.toggleLayerPanel()],
  [s.colorPopup,'panel:color','색상 패널',()=>s.colorUI.toggle()],
  [s.panel,'action:context','도구 속성 패널',()=>togglePanel(s.panel,'contextCollapsed')],
  [s.figures.panel,'action:context','도구 속성 패널',()=>togglePanel(s.panel,'contextCollapsed')],
