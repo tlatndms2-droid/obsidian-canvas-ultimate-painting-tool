@@ -87,7 +87,7 @@ class MarkdownSession extends CanvasSession {
  }
  toggleInput(){if(this.active||this.figures.pending||this.selection.drag){new Notice('현재 획이나 도형을 마친 뒤 전환하세요.');return;}this.setMode(!this.drawing);}
  setMode(on){const was=this.drawing;super.setMode(on);if(this.ready&&this.mdZoom&&this.drawing!==was)this.switchMdViewport(this.drawing);this.mdPanel=null;this.applyMdLayout();if(!this.ready)return;if(this.drawing)this.host.focus({preventScroll:true});else this.view.editor.cm.focus();}
- openMdPanel(which){this.mdPanel=this.mdPanel===which?null:which;this.colorUI.close();this.quickTools.close();this.applyMdLayout();}
+ openMdPanel(which){this.layerPanelPoint=null;this.mdPanel=this.mdPanel===which?null:which;this.colorUI.close();this.quickTools.close();this.applyMdLayout();}
  applyMdLayout(renderOnly=false){
   if(!this.host.classList.contains('mdt-host'))return;
   // Read geometry before writes; drawing and panning do not change panel layout.

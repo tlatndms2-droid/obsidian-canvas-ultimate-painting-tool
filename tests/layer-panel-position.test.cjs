@@ -70,3 +70,11 @@ test('버튼으로 연 레이어 패널은 넓은 창과 좁은 창에서 도구
   const [x,,w]=s.place();assert.ok(x>toolbarRight,width+': '+x);assert.ok(x+w<=width);
  }
 });
+test('Markdown에서 단축키로 열었던 레이어 패널을 버튼으로 다시 열면 기본 자리에 열린다',()=>{
+ const s=session(MarkdownSession.prototype,{panelPositions:{}});
+ s.host.classList.add('mdt-host');Object.assign(s.host,{clientWidth:1200,clientHeight:800});s.host.getBoundingClientRect=()=>({left:0,top:0,width:1200,height:800});
+ Object.assign(s,{cm:{},mdPanel:null,tools:new El(),toolbar:new El(),toggle:new El(),panel:new El(),layers:new El(),figures:{panel:new El()},workspaceUI:{footer:new El(),applyLayout(){}},colorUI:{close(){}},editButtons:{},quickTools:{panel:new El(),button:new El(),close(){}}});
+ s.layers.hidden=true;s.layerPointer={x:600,y:300};s.toggleLayerPanel();assert.equal(s.layers.style.left,'614px');
+ s.mdPanel='brush';s.applyMdLayout();assert.equal(s.layers.hidden,true);
+ s.openMdPanel('layers');assert.equal(s.layers.hidden,false);assert.deepEqual([s.layers.style.left,s.layers.style.top],['58px','58px']);
+});
