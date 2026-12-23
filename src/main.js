@@ -34,7 +34,7 @@ module.exports = class CanvasDrawingPlugin extends Plugin {
     this.reopenCache=new (require('./render-history').RenderHistory)();this.sessions = new Map();this.keyboard=new (require('./drawing-keyboard').DrawingKeyboard)(this);
     this.settings = {size:12, color:'#b6a0e2', opacity:1, density:1, hardness:1, mix:false, paintAmount:.5, colorStretch:.5, eraserSize:32, ...unpackMaterials(await this.loadData() || {})};
     const detailKeysChanged=!this.settings.brushDetailsKeysVersion||this.settings.workspaces?.some(w=>w.state&&!w.state.brushDetailsKeysVersion);upgrade(this.settings);upgradeWorkspaces(this.settings);if(detailKeysChanged)await this.saveData(this.settings);require('./navigation-shortcuts').ensure(this.settings);this.settings.historyLimit=Number.isSafeInteger(this.settings.historyLimit)&&this.settings.historyLimit>0?this.settings.historyLimit:50;this.addSettingTab(new HistorySettings(this.app,this));
-    if(this.settings.pieSize===undefined){this.settings.pieSize=require('./pie-settings').size(this.settings);await this.saveData(this.settings);}
+    if(require('./pie-settings').upgrade(this.settings))await this.saveData(this.settings);
     const installedDefaults=require('./default-brushes').install(this.settings);
     const enabledPressure=require('./pressure-defaults').enable(this.settings);
     if(installedDefaults||enabledPressure)await this.saveData(this.settings);
