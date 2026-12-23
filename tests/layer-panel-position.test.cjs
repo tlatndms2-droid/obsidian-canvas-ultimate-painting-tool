@@ -62,3 +62,11 @@ test('Markdown 배치도 옮긴 레이어 패널을 되돌리지 않는다',()=>
  s.applyMdLayout();const r=s.layers.getBoundingClientRect();
  assert.equal(s.layers.hidden,false);assert.deepEqual([r.left,r.top,r.width,r.height],[500,220,340,260]);
 });
+test('버튼으로 연 레이어 패널은 넓은 창과 좁은 창에서 도구막대를 가리지 않는다',()=>{
+ for(const width of [1200,420]){
+  const s=setup();s.size.width=width;s.toolbar=new El();Object.assign(s.toolbar.style,{left:'12px',top:'12px',width:'42px'});
+  const toolbarRight=s.toolbar.getBoundingClientRect().right;
+  s.toggleLayerPanel({x:toolbarRight,y:300,besideToolbar:true});
+  const [x,,w]=s.place();assert.ok(x>toolbarRight,width+': '+x);assert.ok(x+w<=width);
+ }
+});
